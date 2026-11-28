@@ -5,7 +5,7 @@ description: Use when building and installing the launcher on one of our TVs (Ph
 
 # Deploy the launcher to a TV
 
-Every TV has a name: a folder `tvs/<name>/` with its `config.json` (address, profile, channel favourites; see `tvs/README.md`, git-ignored). Ours are the Philips TA5 and the PEAQ "AI PONT DE", but any named TV works. `.claude/skills/tv-deploy/deploy.sh --tv <name>` does steps 1 to 4 below (front check, install, grants, profile push, verification) and prints one line; exit 3 means another app is in front. Run it first, and read the steps when it fails or you need a screenshot. Ask which TV when the owner does not say.
+Every TV has a name: a folder `tvs/<name>/` with its `config.json` (address, profile, channel favourites; see `tvs/README.md`, git-ignored). Ours are the Philips TA5 and the PEAQ "AI PONT DE", but any named TV works. `.claude/skills/tv-deploy/deploy.sh --tv <name>` does steps 1 to 4 below (front check, install, grants, profile push, verification) and prints one line; `--no-profile` skips the profile push for a plain reinstall; exit 3 means another app is in front. Run it first, and read the steps when it fails or you need a screenshot. Ask which TV when the owner does not say.
 
 Every tool takes the same switch: `--tv <name>` first on the command line, or `TV=<name>` in the environment. The address stays in the TV's file, never in a tracked file, a commit or a PR. A `--tv` wins over a stale `TV_HOST` in the shell; tv.py has no TLS, so the `tv_host` is the IP only, not the wireless-debugging port. If the folder is missing, `tvs/README.md` says how to make it (ask the owner for the IP).
 `T="tools/venv/bin/python tools/tv.py --tv <name>"`.
