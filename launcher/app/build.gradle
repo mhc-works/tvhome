@@ -24,6 +24,7 @@ def releaseVersion = { ->
     def givenName = project.findProperty('tvhomeVersionName')
     def givenCode = project.findProperty('tvhomeVersionCode')
     if (givenName && givenCode) return [name: givenName, code: givenCode as int]
+    if (givenName || givenCode) throw new GradleException('pass both -PtvhomeVersionName and -PtvhomeVersionCode, or neither')
     def releaseToolFile = new File(rootProject.projectDir.parentFile, 'tools/release.py')
     // Same interpreter as build-and-install.sh/.ps1: the tools venv (Linux or Windows layout), else python3 (CI).
     def python = ['venv/bin/python', 'venv/Scripts/python.exe'].collect { new File(releaseToolFile.parentFile, it) }
