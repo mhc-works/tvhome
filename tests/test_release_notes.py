@@ -1,0 +1,86 @@
+"""tools/release.py notes prints the titles of the PRs merged into main since the last v* tag, one per line, at most
+500 characters, cut at a line end.
+
+The real tool runs in a temp git repository with a fake `gh` first on the PATH.
+
+Run from the repository root: python3 -m unittest discover -s tests -v
+"""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+FAKE_GH = """#!/usr/bin/env bash
+echo "$*" > "$FAKE_GH_DIR/gh-args"
+cat "$FAKE_GH_DIR/gh-answer.json"
+"""
+TAG_TIME = "2026-11-20T10:00:00+00:00"
+
+
+class ReleaseNotesTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo, ignore_errors=True)
+        self.fake_dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.fake_dir, ignore_errors=True)
+        fake_gh = self.fake_dir / "gh"
+        fake_gh.write_text(FAKE_GH)
+        fake_gh.chmod(0o755)
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(PATH=f"{self.fake_dir}{os.pathsep}{os.environ['PATH']}", FAKE_GH_DIR=str(self.fake_dir))
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True, env=self.env)
+
+    def commit_and_tag(self, tag):
+        commit_env = dict(self.env, GIT_COMMITTER_DATE=TAG_TIME, GIT_AUTHOR_DATE=TAG_TIME)
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q",
+                        "--allow-empty", "-m", "base"], cwd=self.repo, check=True, env=commit_env)
+        subprocess.run(["git", "tag", tag], cwd=self.repo, check=True, env=self.env)
+
+    def merged(self, *titles_and_times):
+        answer = [{"title": title, "mergedAt": merged_at} for title, merged_at in titles_and_times]
+        (self.fake_dir / "gh-answer.json").write_text(json.dumps(answer))
+
+    def notes(self):
+        return subprocess.run([sys.executable, str(ROOT / "tools" / "release.py"), "notes"], cwd=self.repo,
+                              text=True, capture_output=True, timeout=60, env=self.env)
+
+    def test_titles_since_the_last_tag_oldest_first(self):
+        self.commit_and_tag("v2026.11.20.1")
+        self.merged(("Newer fix", "2026-11-23T10:00:00Z"), ("Older fix", "2026-11-21T10:00:00Z"))
+        result = self.notes()
+        self.assertEqual((result.returncode, result.stdout), (0, "Older fix\nNewer fix\n"), result.stderr)
+        self.assertIn("--base main", (self.fake_dir / "gh-args").read_text())
+
+    def test_the_release_pr_of_the_last_tag_is_not_repeated(self):
+        self.commit_and_tag("v2026.11.20.1")
+        self.merged(("Already released", "2026-11-20T10:00:00Z"), ("New", "2026-11-20T10:00:01Z"))
+        self.assertEqual(self.notes().stdout, "New\n")
+
+    def test_over_500_characters_is_cut_at_a_line_end(self):
+        self.commit_and_tag("v2026.11.20.1")
+        titles = [(f"{number:02d} " + "x" * 95, f"2026-11-21T10:00:{number:02d}Z") for number in range(10)]
+        self.merged(*titles)
+        result = self.notes()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLessEqual(len(result.stdout), 500)
+        self.assertEqual(result.stdout.splitlines(), [title for title, _ in titles[:5]])
+        self.assertTrue(result.stdout.endswith("\n"))
+
+    def test_no_pr_since_the_last_tag_gives_a_default_line(self):
+        self.commit_and_tag("v2026.11.20.1")
+        self.merged()
+        result = self.notes()
+        self.assertEqual((result.returncode, result.stdout), (0, "Improvements and fixes.\n"), result.stderr)
+
+    def test_no_tag_yet_lists_every_merged_pr(self):
+        self.merged(("First", "2026-11-21T10:00:00Z"))
+        self.assertEqual(self.notes().stdout, "First\n")
+
+
+if __name__ == "__main__":
+    unittest.main()
