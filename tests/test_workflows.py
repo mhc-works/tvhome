@@ -65,7 +65,9 @@ echo "$*" >> "$FAKE_CALLS"
 case "$*" in
     "logcat -d"*) cat "$FAKE_LOGCAT" ;;
     "shell dumpsys activity activities") echo "  mResumedActivity: ActivityRecord{1 u0 $FAKE_FRONT t5}" ;;
-    "exec-out uiautomator dump"*)
+    "shell uiautomator dump /sdcard/window.xml") echo "UI hierchary dumped to: /sdcard/window.xml" ;;
+    "exec-out cat /sdcard/window.xml")
+        [ -z "${FAKE_DUMP_BROKEN:-}" ] || exit 0
         text=$(head -1 "$FAKE_SCREENS"); sed -i 1d "$FAKE_SCREENS"
         printf '<hierarchy><node index="0" text="%s" class="android.widget.Button" bounds="[100,200][300,400]"/></hierarchy>\\n' "${text:-Recent apps}" ;;
 esac
@@ -84,7 +86,8 @@ OUR_ANR = "11-28 10:00:02.000  400  400 E ActivityManager: ANR in com.mhc_works.
 
 
 class EmulatorSmokeScriptTest(unittest.TestCase):
-    def run_script(self, log, front=OUR_LAUNCHER, screens=("Decline", "Don't ask again", "Don't ask again")):
+    def run_script(self, log, front=OUR_LAUNCHER, screens=("DECLINE", "Don't ask again", "DON'T ASK AGAIN"),
+                   dump_broken=""):
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
         fake_bin = folder / "bin"
@@ -96,7 +99,7 @@ class EmulatorSmokeScriptTest(unittest.TestCase):
         (folder / "screens").write_text("".join(f"{screen}\n" for screen in screens))
         environment = dict(os.environ, PATH=f"{fake_bin}:{os.environ['PATH']}",
                            FAKE_CALLS=str(folder / "calls"), FAKE_LOGCAT=str(folder / "logcat"),
-                           FAKE_FRONT=front, FAKE_SCREENS=str(folder / "screens"))
+                           FAKE_FRONT=front, FAKE_SCREENS=str(folder / "screens"), FAKE_DUMP_BROKEN=dump_broken)
         result = subprocess.run(["bash", str(EMULATOR_SCRIPT), "app.apk", str(folder / "out")], env=environment,
                                 capture_output=True, text=True, timeout=60)
         self.assertTrue((folder / "out" / "logcat.txt").exists())
@@ -112,6 +115,11 @@ class EmulatorSmokeScriptTest(unittest.TestCase):
         result, calls = self.run_script(CLEAN_LOG)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call for call in calls if call.startswith("shell input tap")], ["shell input tap 200 300"] * 3)
+
+    def test_a_broken_ui_dump_fails_instead_of_reading_as_no_dialog(self):
+        result = self.run_script(CLEAN_LOG, dump_broken="yes")[0]
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("UI dump failed", result.stderr)
 
     def test_a_dialog_that_never_goes_away_fails(self):
         result = self.run_script(CLEAN_LOG, screens=["Decline"] * 20)[0]

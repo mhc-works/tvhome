@@ -6,7 +6,8 @@ apkFilePath="$1"
 screenshotDirectory="$2"
 packageName=com.mhc_works.tvhome
 # The first start's dialogs, answered as a viewer who wants nothing sent and no hints: the online consent's Decline
-# (key_consent_decline) and each access hint's "Don't ask again" (start_hint_never). The emulator runs in English.
+# (key_consent_decline) and each access hint's "Don't ask again" (start_hint_never), in any letter case, since a
+# button may report its all-caps text. The emulator runs in English.
 dialogButtons="Decline|Don[^ ]*t ask again"
 mkdir -p "$screenshotDirectory"
 
@@ -22,10 +23,20 @@ on_emulator shell am start -W -a android.intent.action.MAIN -c android.intent.ca
 sleep 5
 on_emulator exec-out screencap -p > "$screenshotDirectory/consent.png"
 
-# Taps the first of the dialog buttons on screen; fails when none is shown. One UI dump per call.
+# Taps the first of the dialog buttons on screen; returns 1 when none is shown. Each UI dump is kept in the artifact
+# (ui-<n>.xml); a dump that fails or comes back empty stops the test, so a broken dump never reads as "no dialog".
+dumpNumber=0
 tap_dialog_button() {
-    local button bounds
-    button=$(on_emulator exec-out uiautomator dump /dev/tty | grep -oE "text=\"($dialogButtons)\"[^>]*bounds=\"[^\"]*\"" | head -1)
+    local dumpFilePath button bounds
+    dumpNumber=$((dumpNumber + 1))
+    dumpFilePath="$screenshotDirectory/ui-$dumpNumber.xml"
+    if ! on_emulator shell uiautomator dump /sdcard/window.xml > /dev/null \
+            || ! on_emulator exec-out cat /sdcard/window.xml > "$dumpFilePath" || ! grep -q "<hierarchy" "$dumpFilePath"; then
+        on_emulator logcat -d -v threadtime > "$screenshotDirectory/logcat.txt"
+        echo "The UI dump failed; see $dumpFilePath and logcat.txt in the artifact." >&2
+        exit 1
+    fi
+    button=$(grep -oiE "text=\"($dialogButtons)\"[^>]*bounds=\"[^\"]*\"" "$dumpFilePath" | head -1) || true
     [ -n "$button" ] || return 1
     bounds=$(grep -oE 'bounds="[^"]*"' <<<"$button" | grep -oE '[0-9]+' | tr '\n' ' ')
     read -r left top right bottom <<<"$bounds"
