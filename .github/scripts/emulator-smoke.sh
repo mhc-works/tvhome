@@ -23,9 +23,10 @@ for direction in UP DOWN LEFT RIGHT; do
 done
 
 # The full log stays for diagnosis; only a crash of our process counts, not one of another emulator app.
-# A Java crash logs "AndroidRuntime: Process: <package>, PID: ..." right after "FATAL EXCEPTION".
+# A Java crash logs "AndroidRuntime: Process: <package>, PID: ..." right after "FATAL EXCEPTION";
+# a native crash logs "Fatal signal 11 (SIGSEGV), ... pid 500 (<package>)".
 adb logcat -d -v threadtime > "$screenshotDirectory/logcat.txt"
-if grep -E "AndroidRuntime: Process: $packageName,|ANR in $packageName" "$screenshotDirectory/logcat.txt"; then
+if grep -E "AndroidRuntime: Process: $packageName,|ANR in $packageName|Fatal signal .*\($packageName\)" "$screenshotDirectory/logcat.txt"; then
     echo "The launcher crashed or hung; see logcat.txt in the artifact." >&2
     exit 1
 fi

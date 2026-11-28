@@ -16,7 +16,8 @@ concurrency:
 jobs:
   emulator-smoke:
     name: Android TV emulator smoke test
-    if: contains(github.event.pull_request.labels.*.name, 'release')
+    # A `labeled` event for another label (needs-tv, say) must not cancel a running smoke test of the release PR.
+    if: contains(github.event.pull_request.labels.*.name, 'release') && (github.event.action != 'labeled' || github.event.label.name == 'release')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -41,6 +42,8 @@ jobs:
           chmod +x gradlew
           . ./throwaway-key.sh
           ./gradlew --no-daemon assembleRelease
+      # shortcut: the fixed key never refreshes (bump the suffix when the system image goes stale), and a cache written on a
+      # PR ref is only read by that PR, so each new release PR boots cold; upgrade by also creating the snapshot on a push to main.
       - name: AVD cache
         id: avd-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

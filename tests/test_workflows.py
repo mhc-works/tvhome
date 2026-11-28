@@ -42,7 +42,8 @@ class WorkflowTest(unittest.TestCase):
 
     def test_emulator_job_runs_only_on_the_release_label(self):
         text = EMULATOR_WORKFLOW.read_text()
-        self.assertRegex(text, r"(?m)^\s+if:\s*contains\(github\.event\.pull_request\.labels\.\*\.name,\s*'release'\)")
+        self.assertRegex(text, r"(?m)^\s+if:\s*contains\(github\.event\.pull_request\.labels\.\*\.name,\s*'release'\)"
+                                 r"\s*&&\s*\(github\.event\.action != 'labeled' \|\| github\.event\.label\.name == 'release'\)")
         for event in ("opened", "reopened", "synchronize", "labeled"):
             self.assertIn(event, text)
         self.assertIn("android-emulator-runner@", text)
@@ -61,6 +62,10 @@ OTHER_CRASH = ("11-28 10:00:01.000  200  200 E AndroidRuntime: FATAL EXCEPTION: 
                "11-28 10:00:01.000  200  200 E AndroidRuntime: Process: com.android.systemui, PID: 200\n")
 OUR_CRASH = ("11-28 10:00:01.000  300  300 E AndroidRuntime: FATAL EXCEPTION: main\n"
              "11-28 10:00:01.000  300  300 E AndroidRuntime: Process: com.mhc_works.tvhome, PID: 300\n")
+OUR_NATIVE_CRASH = ("11-28 10:00:03.000  500  500 F libc    : Fatal signal 11 (SIGSEGV), code 1, fault addr 0x0 in tid 500 (main), "
+                    "pid 500 (com.mhc_works.tvhome)\n")
+OTHER_NATIVE_CRASH = ("11-28 10:00:03.000  600  600 F libc    : Fatal signal 11 (SIGSEGV), code 1, fault addr 0x0 in tid 600 (main), "
+                      "pid 600 (com.android.systemui)\n")
 OUR_ANR = "11-28 10:00:02.000  400  400 E ActivityManager: ANR in com.mhc_works.tvhome (.MainActivity)\n"
 
 
@@ -95,6 +100,12 @@ class EmulatorSmokeScriptTest(unittest.TestCase):
 
     def test_an_anr_of_the_launcher_fails(self):
         self.assertEqual(self.run_script(OUR_ANR)[0].returncode, 1)
+
+    def test_a_native_crash_of_the_launcher_fails(self):
+        self.assertEqual(self.run_script(OUR_NATIVE_CRASH)[0].returncode, 1)
+
+    def test_a_native_crash_of_another_app_passes(self):
+        self.assertEqual(self.run_script(OTHER_NATIVE_CRASH)[0].returncode, 0)
 
 
 if __name__ == "__main__":
