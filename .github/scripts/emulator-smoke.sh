@@ -14,7 +14,7 @@ on_emulator() {
 }
 
 on_emulator install -r "$apkFilePath"
-on_emulator logcat -c
+on_emulator logcat -b all -c
 on_emulator shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "$packageName/.MainActivity"
 sleep 5
 on_emulator exec-out screencap -p > "$screenshotDirectory/home.png"
@@ -36,4 +36,9 @@ if grep -E "AndroidRuntime: Process: $packageName,|ANR in $packageName|Fatal sig
     echo "The launcher crashed or hung; see logcat.txt in the artifact." >&2
     exit 1
 fi
-echo "No crash, no ANR."
+# No crash is not enough: the launcher must still be the activity in front after all the presses.
+if ! on_emulator shell dumpsys activity activities | grep -q "ResumedActivity.*$packageName/"; then
+    echo "The launcher is not in front at the end; see the screenshots and logcat.txt in the artifact." >&2
+    exit 1
+fi
+echo "No crash, no ANR, the launcher is in front."

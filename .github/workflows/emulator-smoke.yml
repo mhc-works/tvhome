@@ -51,7 +51,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-android-tv-34-x86
+          key: avd-android-tv-34-x86-tv_1080p
       - name: Create the AVD and its snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -59,6 +59,8 @@ jobs:
           api-level: 34
           target: android-tv
           arch: x86
+          # A TV screen; without it the AVD gets a 320 x 640 phone display and the TV system UI crashes in a loop.
+          profile: tv_1080p
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: false
@@ -69,6 +71,8 @@ jobs:
           api-level: 34
           target: android-tv
           arch: x86
+          # A TV screen; without it the AVD gets a 320 x 640 phone display and the TV system UI crashes in a loop.
+          profile: tv_1080p
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
