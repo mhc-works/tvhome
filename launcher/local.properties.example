@@ -1,0 +1,13 @@
+# Append the four lines below to launcher/local.properties (git-ignored; it already holds sdk.dir) and fill them in.
+# An empty value counts as not set.
+# See docs/release-signing.md.
+# sdk.dir=
+
+# Path of app-signing.jks, the app signing key (signs the APK).
+TVHOME_APP_SIGNING_KEYSTORE_PATH=
+# The password keytool asked for when app-signing.jks was made.
+TVHOME_APP_SIGNING_KEYSTORE_PASSWORD=
+# Path of upload.jks, the upload key (signs the bundle for Play).
+TVHOME_UPLOAD_KEYSTORE_PATH=
+# The password keytool asked for when upload.jks was made.
+TVHOME_UPLOAD_KEYSTORE_PASSWORD=

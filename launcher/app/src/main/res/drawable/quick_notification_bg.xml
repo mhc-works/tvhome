@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A notification-style entry in the Schnelleinstellungen: a flatter card than a tile, light when focused. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/focus_fill" />
+            <corners android:radius="@dimen/radius_large" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#F23E3C39" />
+            <corners android:radius="@dimen/radius_large" />
+        </shape>
+    </item>
+</selector>

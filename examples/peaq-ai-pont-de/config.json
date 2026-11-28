@@ -1,0 +1,9 @@
+{
+  "live_tv_package": "com.mediatek.wwtv.tvcenter",
+  "live_tv_banner": "banner_simple_first_line,banner_simple_channel_name",
+  "live_tv_channel_list": "3",
+  "hidden_apps": ["com.mediatek.wwtv.tvcenter"],
+  "settings_key_keycodes": [83],
+  "app_button_scancode": 580,
+  "app_keys": ["scan:801:apps", "hold:scan:801:lastapps", "double:scan:801:prevapp", "scan:138:com.mediatek.wwtv.tvcenter"]
+}

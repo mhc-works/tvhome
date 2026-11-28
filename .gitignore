@@ -1,0 +1,43 @@
+tools/venv
+tools/adbkey/
+__pycache__/
+launcher/.gradle/
+launcher/build/
+launcher/app/build/
+launcher/local.properties
+# your own TV's dumps (serial, android_id, device names) stay local
+backup/
+# session screenshots and working notes (may show the Wi-Fi name or account avatar) stay local
+shots/
+work/
+# Perfetto traces from tools/trace.py: large, and they hold the TV's process list
+traces/
+.DS_Store
+
+# Generated install bundles and JVM crash reports stay out of contributions.
+*.apk
+*.aab
+launcher/hs_err_pid*.log
+launcher/replay_pid*.log
+
+# Private: local themes with secrets (OMDb key)
+themes-local/
+
+# Never tracked: the knowledge-graph output, ADB keys (a file as well as the folder), Claude worktrees and local
+# settings, signing keys and environment files (the Play upload key will come later).
+graphify-out/
+tools/adbkey*
+.claude/worktrees/
+.claude/settings.local.json
+*.jks
+*.keystore
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+
+# One folder per TV with its address and keys: only the template and its README are tracked
+tvs/*
+!tvs/README.md
+!tvs/template.json

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The surface of the pop-up menus and the module card prompt, and its hairline (8 % white). -->
+    <color name="popup_surface">#FF2A2826</color>
+    <color name="popup_hairline">#14FFFFFF</color>
+    <!-- The same menus as a side panel along the screen edge: a shade darker than the pop-ups. -->
+    <color name="side_panel_surface">#FF1F1E1C</color>
+    <!-- The focus ring on a card (card_focus.xml), and its thick high-contrast twin (A11y.Ring). -->
+    <color name="focus_ring">#FFFFFFFF</color>
+    <!-- The light fill of a focused row or tile in pop-ups and quick settings: the warm light of the graphite ramp,
+         as the Launcher settings' focus bar (settings_focus_bar). -->
+    <color name="focus_fill">#FFE8E6E2</color>
+    <!-- The TV card's surface (item_tv.xml: inputs and stations in the TV tab and Recent TV), slightly warm graphite.
+         Its text takes the design scale's roles. -->
+    <color name="tv_card_surface">#FF1F1E1C</color>
+    <!-- A hairline round the TV card, so it stands out where the Raumlicht (Ambient) is dark. -->
+    <color name="tv_card_edge">#1AFFFFFF</color>
+    <!-- Raumlicht (Ambient): the dark neutral page under the Apps and TV tabs, and its scrim over the focused tile's
+         light, at rising strength from the near corner to the far one. -->
+    <color name="ambient_page">#FF121110</color>
+    <color name="ambient_scrim_near">#8C121110</color>
+    <color name="ambient_scrim_mid">#D9121110</color>
+    <!-- The status dot (status_dot.xml): the input that is on, or connected. One muted accent, not system green. -->
+    <color name="status_on">#FF8DB89B</color>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher's design scale: every text colour, text size, corner radius and spacing comes from here, or sits on
+     the 4dp grid. DesignScaleTest reports a value off the scale in the screens it covers. Home uses the scale first;
+     a step no screen uses yet stays, so lint's unused check is off for this file. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
+    <!-- Text in three roles on the dark backdrop, plus the dark text on a white focus. -->
+    <color name="text_primary">#FFFFFFFF</color>
+    <color name="text_secondary">#D9FFFFFF</color>
+    <color name="text_muted">#99FFFFFF</color>
+    <color name="text_on_focus">#FF111111</color>
+
+    <!-- Text sizes, largest first: the screensaver's clock figures, the hero title, the clock, row titles and tabs,
+         labels, small print. -->
+    <dimen name="text_size_figure">120sp</dimen>
+    <dimen name="text_size_display">34sp</dimen>
+    <dimen name="text_size_headline">22sp</dimen>
+    <dimen name="text_size_title">16sp</dimen>
+    <dimen name="text_size_body">14sp</dimen>
+    <dimen name="text_size_caption">12sp</dimen>
+
+    <!-- Corner radii. A shape inside another is nested: its radius is the outer one less the gap between them,
+         as the 36dp tab (18dp) sits in the 44dp tab pill (22dp) with 4dp of padding. A stroked shape is measured at the stroke's outer edge: the 4dp focus ring
+         rounds at 10dp so that its edge meets the card's 12dp corners and its inside rounds at 8dp. -->
+    <dimen name="radius_xs">4dp</dimen>
+    <dimen name="radius_small">8dp</dimen>
+    <dimen name="radius_medium">12dp</dimen>
+    <dimen name="radius_large">16dp</dimen>
+    <dimen name="radius_control">18dp</dimen>
+    <dimen name="radius_bar">22dp</dimen>
+
+    <!-- Spacing on the 4dp grid; screen_gutter is the left and right edge of the header, the hero and the rows. -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_s">8dp</dimen>
+    <dimen name="space_m">16dp</dimen>
+    <dimen name="space_l">24dp</dimen>
+    <dimen name="screen_gutter">48dp</dimen>
+</resources>

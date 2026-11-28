@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lint for the launcher. CI runs lintRelease; keep it at zero errors. -->
+<lint>
+    <!-- Only English and German ship; tests/test_german_strings.py holds German complete, so lint
+         stays informational here. -->
+    <issue id="MissingTranslation" severity="informational" />
+    <issue id="UnusedResources" severity="error" />
+</lint>

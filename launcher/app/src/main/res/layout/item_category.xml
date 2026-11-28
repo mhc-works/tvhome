@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A Launcher-Einstellungen category, measured off the TV's Einstellungen: 64 dp pitch, a 40 dp icon circle 28 dp into
+     the bar and the text 12 dp after it. Focused, the circle grows to 42 dp and light blue and the row's content steps
+     left (SettingsActivity.category). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="64dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:clipToPadding="false"
+    android:clipChildren="false"
+    android:paddingStart="28dp"
+    android:paddingEnd="20dp"
+    android:background="@drawable/settings_choice_bg"
+    android:focusable="true"
+    android:clickable="true">
+
+    <ImageView
+        android:id="@+id/icon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:padding="@dimen/space_s"
+        android:background="@drawable/category_icon_bg"
+        android:tint="@drawable/category_icon_tint"
+        android:duplicateParentState="true"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="12dp"
+        android:textColor="@drawable/row_title"
+        android:duplicateParentState="true"
+        android:textSize="@dimen/text_size_title"
+        android:fontFamily="@string/font_medium"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textAlignment="viewStart" />
+</LinearLayout>

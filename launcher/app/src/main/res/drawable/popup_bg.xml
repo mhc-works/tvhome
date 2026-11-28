@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings dialogs and the App library panel: one small flat dark rounded surface, no glass. The pop-up menus draw
+     popup_panel instead. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FA2A2826" />
+    <corners android:radius="@dimen/radius_large" />
+</shape>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one status dot: the input that is on, on a TV card, and a connected input in the inputs menu. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <size android:width="@dimen/status_dot" android:height="@dimen/status_dot" />
+    <solid android:color="@color/status_on" />
+</shape>

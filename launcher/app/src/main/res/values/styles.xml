@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.TvHome" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <!-- A pill button (the module card prompt's): a 36dp control with the design scale's round control corners. -->
+    <style name="TopButtonBase">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_marginStart">@dimen/space_s</item>
+        <item name="android:paddingStart">@dimen/space_m</item>
+        <item name="android:paddingEnd">@dimen/space_m</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/pill_bg</item>
+        <item name="android:textColor">@drawable/pill_text</item>
+        <item name="android:textSize">@dimen/text_size_body</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:drawablePadding">@dimen/space_s</item>
+        <item name="android:drawableTint">@drawable/pill_text</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+    <style name="TopButton" parent="TopButtonBase" />
+
+    <!-- Header tab inside the tabs pill: focused is light with dark text, selected only a subtle grey pill. -->
+    <style name="HeaderTab">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:paddingStart">@dimen/space_m</item>
+        <item name="android:paddingEnd">@dimen/space_m</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/tab_bg</item>
+        <item name="android:textColor">@drawable/tab_text</item>
+        <item name="android:textSize">@dimen/text_size_title</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+
+    <!-- The search icon at the start of the tab pill: a tab-sized round button around its 20dp icon. -->
+    <style name="HeaderTabIcon" parent="HeaderTab">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:paddingStart">@dimen/space_s</item>
+        <item name="android:paddingEnd">@dimen/space_s</item>
+        <item name="android:drawableTint">@drawable/tab_text</item>
+    </style>
+
+    <!-- Round icon button in the header; the Wi-Fi one carries no network name. Give it a
+         contentDescription, since there is no text. -->
+    <style name="HeaderIcon">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:minWidth">36dp</item>
+        <item name="android:layout_marginStart">@dimen/space_s</item>
+        <item name="android:paddingStart">@dimen/space_s</item>
+        <item name="android:paddingEnd">@dimen/space_s</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/header_button_bg</item>
+        <item name="android:textColor">@drawable/pill_text</item>
+        <item name="android:textSize">@dimen/text_size_body</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:drawableTint">@drawable/pill_text</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+
+    <!-- A Home row: its title, then a horizontal list whose first card lines up with the header (48dp, less the
+         card's own 8dp padding). -->
+    <style name="RowTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">@dimen/screen_gutter</item>
+        <item name="android:paddingEnd">@dimen/screen_gutter</item>
+        <item name="android:paddingTop">@dimen/space_m</item>
+        <item name="android:paddingBottom">@dimen/space_xs</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:gravity">left</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/text_size_title</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+    </style>
+    <style name="Row">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">40dp</item>
+        <item name="android:paddingEnd">40dp</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:clipChildren">false</item>
+        <item name="android:overScrollMode">never</item>
+        <item name="android:scrollbars">none</item>
+        <item name="android:descendantFocusability">afterDescendants</item>
+    </style>
+
+    <!-- The Apps tab: a grid lined up with the header like the strips. -->
+    <style name="TabGrid">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingStart">40dp</item>
+        <item name="android:paddingEnd">40dp</item>
+        <item name="android:paddingBottom">40dp</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:clipChildren">false</item>
+        <item name="android:overScrollMode">never</item>
+        <item name="android:scrollbars">none</item>
+        <item name="android:visibility">gone</item>
+        <item name="android:descendantFocusability">afterDescendants</item>
+    </style>
+
+    <!-- Dialogs opened from the Launcher-Einstellungen: the same dark surface and light focus as the rows. -->
+    <style name="SettingsDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">@color/popup_surface</item>
+        <item name="android:windowBackground">@drawable/popup_bg</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:colorAccent">#FFA8C7FA</item>
+        <item name="android:buttonBarButtonStyle">@style/SettingsDialogButton</item>
+    </style>
+    <style name="SettingsDialogButton" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:textColor">@drawable/pill_text</item>
+        <item name="android:background">@drawable/settings_choice_bg</item>
+    </style>
+</resources>

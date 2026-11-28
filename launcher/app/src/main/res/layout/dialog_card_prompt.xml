@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The module card prompt: who is asking (app label, package, signing key) and two buttons.
+     Keep hidden is focused first; Back means Keep hidden too. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/popup_panel"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp"
+    android:paddingTop="24dp"
+    android:paddingBottom="20dp">
+
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/text_size_headline"
+        android:fontFamily="@string/font_medium"
+        android:letterSpacing="-0.01" />
+
+    <TextView
+        android:id="@+id/body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textColor="@color/text_secondary"
+        android:textSize="@dimen/text_size_body"
+        android:lineSpacingExtra="4sp"
+        android:fontFamily="@string/font_body" />
+
+    <TextView
+        android:id="@+id/names"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="@color/text_secondary"
+        android:textSize="@dimen/text_size_body"
+        android:lineSpacingExtra="4sp"
+        android:fontFamily="@string/font_body" />
+
+    <TextView
+        android:id="@+id/hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/card_prompt_hint"
+        android:textColor="@color/text_muted"
+        android:textSize="@dimen/text_size_caption"
+        android:fontFamily="@string/font_body" />
+
+    <TextView
+        android:id="@+id/identity"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:maxLines="2"
+        android:textColor="@color/text_muted"
+        android:textSize="@dimen/text_size_caption"
+        android:fontFamily="@string/font_body" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal"
+        android:gravity="end">
+
+        <TextView
+            android:id="@+id/btnKeep"
+            style="@style/TopButton"
+            android:text="@string/card_keep_hidden"
+            android:nextFocusUp="@+id/btnKeep"
+            android:nextFocusDown="@+id/btnKeep"
+            android:nextFocusLeft="@+id/btnKeep"
+            android:nextFocusRight="@+id/btnShow" />
+
+        <TextView
+            android:id="@+id/btnShow"
+            style="@style/TopButton"
+            android:text="@string/card_show"
+            android:nextFocusUp="@+id/btnShow"
+            android:nextFocusDown="@+id/btnShow"
+            android:nextFocusLeft="@+id/btnKeep"
+            android:nextFocusRight="@+id/btnShow" />
+    </LinearLayout>
+</LinearLayout>

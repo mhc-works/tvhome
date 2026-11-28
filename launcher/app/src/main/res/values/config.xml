@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Launcher configuration. Edit this file, then run launcher/build-and-install.sh.
+  Or leave it and push a theme instead: tools/theme.sh themes/<name> puts a config.json (same keys, see
+  themes/README.md) and an optional wallpaper on the TV, and the launcher overlays it at start.
+  Package names: on the TV run `pm list packages` (tools/tv.py 'pm list packages').
+-->
+<resources>
+
+    <!-- Tried in order when no standard settings handler is usable; each package must also be visible
+         through <queries> in the manifest. -->
+    <string-array name="settings_fallback_components" translatable="false">
+        <item>com.xiaomi.mitv.settings/com.xiaomi.mitv.settings.entry.MainActivity</item>
+        <item>com.tcl.settings/com.tcl.settings.ui.MainActivity</item>
+        <item>com.amazon.tv.launcher/com.amazon.tv.launcher.ui.MainSettingsActivity</item>
+    </string-array>
+
+    <!-- Apps first in the Apps tab, in this order, and the Popular apps row until usage access has data. Missing
+         apps are skipped. -->
+    <string-array name="dock_apps">
+        <item>com.google.android.youtube.tv</item>
+        <item>com.netflix.ninja</item>
+        <item>com.apple.atve.androidtv.appletv</item>
+        <item>com.amazon.amazonvideo.livingroom</item>
+        <item>com.disney.disneyplus</item>
+    </string-array>
+
+    <!-- Apps never shown as tiles (e.g. the Live TV app, which the Inputs menu already covers). -->
+    <string-array name="hidden_apps">
+        <item>com.mediatek.wwtv.tvcenter</item>
+        <item>com.mitv.gallery</item>
+        <item>org.droidtv.playtv</item>
+        <item>org.droidtv.demome</item>
+        <item>org.droidtv.eum</item>
+        <item>org.droidtv.aurora</item>
+        <item>org.droidtv.multiview</item>
+        <item>com.omni.ssutv.eu</item>
+        <item>org.droidtv.sunrise</item>
+    </string-array>
+
+    <!-- The TV's Live TV / tuner app, offered at the end of the Inputs menu. Leave empty to omit. -->
+    <string name="live_tv_package" translatable="false">org.droidtv.playtv</string>
+
+    <!-- Open the Live TV app above the first time Home comes up after the TV is switched on, for sets that are
+         mostly used for broadcast TV. Once per boot: Home after that stays Home. Can also be set with
+         "boot_to_live_tv": true in a theme's config.json. -->
+    <bool name="boot_to_live_tv">false</bool>
+
+    <!-- An "Open on start" row in Launcher settings: pick any app on the TV, and the first time Home comes up
+         after the TV starts it opens that app instead. Once per boot, like boot_to_live_tv (which wins when
+         both are set); Home after that stays Home, and an app that is gone or disabled leaves Home on screen.
+         Off by default; a theme can set "open_on_start_choice": true. -->
+    <bool name="open_on_start_choice">false</bool>
+
+    <!-- Some TVs give their Live TV app no leanback entry point at all, so `live_tv_package` above
+         resolves to nothing (TCL Android TV 9 on China-market sets is one). This action is then sent
+         to that package instead, and the app starts normally. Leave empty to omit. -->
+    <string name="live_tv_action" translatable="false"></string>
+
+    <!-- Optional exact system tuner ID for the Inputs menu's Live TV row, e.g. the DVB-S input on
+         a TV with separate antenna, cable and satellite tuners. It opens that input's channel
+         collection, restricted to live_tv_package. Empty keeps automatic selection and its existing
+         OEM passthrough route. If the ID is absent or the app cannot handle the collection, open
+         the Live TV app normally instead of selecting a different input. A wrong but registered ID
+         can open the app's tuner setup screen instead; that is not detected as a fallback condition.
+         Use a verified input ID, or leave this empty. See docs/devices/haam-r4.md. -->
+    <string name="live_tv_input_id" translatable="false"></string>
+
+    <!-- Recent TV also remembers stations picked inside the Live TV app (live_tv_package): the two view ids of
+         that app's channel banner, "number_id,name_id", which InputKeyService reads after a channel change
+         (PEAQ, MediaTek Live TV: "banner_simple_first_line,banner_simple_channel_name"). Needs InputKeyService
+         enabled. Empty (the default) reads nothing. Can also be set with "live_tv_banner" in a theme's
+         config.json. See docs/adr/0006-recent-tv-reads-the-live-tv-banner.md. -->
+    <string name="live_tv_banner" translatable="false"></string>
+
+    <!-- For a Live TV app that keeps several channel lists in the TV provider and switches lists when a station
+         of another one is opened (MediaTek Live TV: one list per "Kanalinstallationsmodus"): the launcher offers
+         and opens only the stations whose internal_provider_flag1 has this value, the list the viewer uses.
+         PEAQ: 3 is "Allgemeiner Satellit", 4 "Bevorzugter Satellit". Empty (the default) offers every station.
+         Can also be set with "live_tv_channel_list" in a theme's config.json.
+         See docs/adr/0007-one-channel-list-named-in-the-profile.md. -->
+    <string name="live_tv_channel_list" translatable="false"></string>
+
+    <!-- Tiles that open a screen of the app instead of its start screen: "package=action", sent to that package.
+         A tile whose action no longer resolves opens the app normally. MagentaTV's program guide:
+         com.telekom.onetv.tv.pl=com.telekom.onetv.tv.pl.action.PROGRAM_GUIDE. -->
+    <string-array name="launch_actions">
+    </string-array>
+
+    <!-- A tile's name instead of the app's own: "package=Name". It also shows above the dock. -->
+    <string-array name="app_labels">
+    </string-array>
+    <!-- A tile's artwork instead of the app's banner: "package=drawable", a banner_* drawable bundled with the
+         launcher (res/drawable). banner_tv is a magenta field with the Live TV glyph. -->
+    <string-array name="app_banners">
+    </string-array>
+
+    <!-- TVs with no TvInputManager have no HDMI list to read, but their own source-selection panel
+         still switches inputs (TCL Android TV 9 again). When nothing could be listed, the Inputs menu
+         offers one row that starts this service: component first, then action. The component can also be an
+         activity, for sets whose panel is a dialog (BYINTEK U4). With no Live TV app either, the Inputs pill
+         opens the panel directly instead of a menu. Leave empty to omit. -->
+    <string name="source_panel_service" translatable="false"></string>
+    <string name="source_panel_action" translatable="false"></string>
+    <!-- One int extra sent with the source panel intent, "name=value". Coocaa OS (Skyworth, China) needs
+         control_center_command=100 for its control center to open on the source row, as the remote's
+         Source button does. Leave empty to omit. -->
+    <string name="source_panel_extra" translatable="false"></string>
+
+    <!-- Coocaa OS (Skyworth, China) registers no inputs with TvInputManager; com.skyworth.tv lists its
+         sources (HDMI 1, HDMI 2, AV, the tuner) through its own provider instead. true: show those in the
+         Inputs menu and switch with com.skyworth.tv, ahead of the source panel above, which stays as the
+         fallback. See CoocaaSources (Skyworth 7S60-A5). -->
+    <bool name="coocaa_sources">false</bool>
+
+    <!-- Inputs menu: HDMI and AV rows normally open with ACTION_VIEW on the input's channel URI, which the
+         Live TV app handles. Where nothing answers that, this action is sent with the same URI instead
+         (XGIMI projectors: com.xgimi.action.hdmiPlayer). Leave empty to omit. -->
+    <string name="input_action" translatable="false"></string>
+    <!-- Inputs menu: a scheme to send the input's passthrough URI with instead of content:// (and no channel MIME
+         type). YaOS: live-tv. Its source player answers live-tv://android.media.tv/passthrough/<input>, while the
+         content:// URI goes to its channel player, which resumes the last film it played. Leave empty to omit. -->
+    <string name="input_uri_scheme" translatable="false"></string>
+
+    <!-- Whether HomeKeyService and InputKeyService actually request key filtering (config.xml or a theme's
+         "key_filter"). Some firmware (TCL Google TV on Android 12) drops key auto-repeat once ANY service
+         filters keys, so long-pressing volume only steps once: set false and the service keeps running but
+         stops filtering, which brings repeat back at the price of the remote buttons below doing nothing. -->
+    <bool name="key_filter">true</bool>
+
+    <!-- With key_filter on, true makes HomeKeyService and InputKeyService stop filtering keys while a game
+         controller is connected, so games see its buttons (Steam Link with an Xbox controller on a TCL G07
+         did not; Moonlight with two controllers put both on player 1, docs/TROUBLESHOOTING.md). The price: the
+         remote buttons below do nothing until the controller disconnects. A voice
+         remote that reports a joystick does not count. A theme can set it ("gamepad_passthrough"). -->
+    <bool name="gamepad_passthrough">false</bool>
+
+    <!-- With key_filter on, the key helpers swallow Volume Up/Down and repeat a held one themselves. For firmware
+         that applies a volume key before the filter and again when the helper hands it back, so one tap moves two
+         steps (TCL G03 / BeyondTV4 on Android 11, https://github.com/Gathin23/cleanyourtv/issues/1100); a swallowed key gets no auto-repeat from Android, hence
+         the helper's own. Leave it off where a tap is one step. A theme can set it ("consume_volume_keys"). -->
+    <bool name="consume_volume_keys">false</bool>
+
+    <!-- Vendor source numbers for the Inputs menu, "HW<n>=<number>" by the framework input id's last part
+         (`tools/tv.py 'dumpsys tv_input'` lists them). A mapped input opens by sending input_action with the
+         number as the int extra "input"; "HW<n>=-" leaves a port the board reports but the set does not have
+         out of the menu. Xiaomi/Redmi China firmware (MiTV-MFTP0) needs input_action
+         com.xiaomi.mitv.tvplayer.EXTSRC_PLAY and MStar numbers: HW5=23, HW6=24, HW7=25, HW8=-, HW2=2,
+         HW3=-, HW4=- (Redmi MiTV MFTP0). Leave empty to omit. -->
+    <string-array name="input_sources" translatable="false">
+    </string-array>
+
+    <!-- Remote buttons that open Settings, by Linux scancode (HOME_KEY_SERVICE=1 build-and-install.sh). Remotes
+         that send KEYCODE_SETTINGS need no entry. Some send a code Android does not map: the Xiaomi/Fengmi
+         projector remote's gear button is scancode 384 (KEY_TAPE). Find yours with
+         `tools/tv.py 'getevent -lt'` while pressing the button - but a HID consumer-control usage prints an
+         evdev MSC_SCAN there, which is not always the scanCode the framework reports, so a number that takes
+         nothing is no proof the press never arrived. Leave empty to omit. -->
+    <integer-array name="settings_key_scancodes">
+        <item>141</item>
+    </integer-array>
+    <!-- The same by Android keycode, for buttons whose scancode is shared. TCL Google TV remotes send their
+         Settings button as keycode 83 (KEYCODE_NOTIFICATION, which the stock Google TV home turned into its quick
+         settings panel) on scancode 240 (KEY_UNKNOWN), the scancode several TCL buttons share. Find the keycode
+         with `tools/tv.py 'logcat -v time -s InputReader:D'` while pressing the button - some firmwares print no
+         key line there at any verbosity, and a `getevent` MSC_SCAN is a different number, so the reliable route is
+         a temporary `Log.d` in the helper's `onKeyEvent`: `getKeyCode()`, `getScanCode()`, `getDeviceId()`, read
+         after a HOME_KEY_SERVICE=1 rebuild. Leave empty to omit. -->
+    <integer-array name="settings_key_keycodes">
+    </integer-array>
+    <!-- What those Settings buttons open: false, the TV's Settings; true, a small glass panel at the top right
+         with TV settings, Display, Network, Apps (re-enable an app) and Launcher settings, over whatever is on screen.
+         Both keys can also be set from a theme's config.json ("settings_key_keycodes": [83]). -->
+    <bool name="settings_key_panel">true</bool>
+
+    <!-- More remote buttons that open the input switcher, by Android keycode (INPUT_KEY_SERVICE=1
+         build-and-install.sh; KEYCODE_TV always does). For buttons only a disabled app answered: the Xiaomi
+         MiTV-AXFR2 remote's PatchWall button is 192 (KEYCODE_BUTTON_5). `dumpsys window policy` lists which
+         app each such "global key" was routed to. Check with the real remote: keys injected over ADB never
+         reach InputKeyService. Leave empty to omit. -->
+    <integer-array name="input_key_keycodes">
+    </integer-array>
+    <!-- Answer the system input switcher (com.android.tv.action.VIEW_INPUTS) with the Inputs menu. For TVs whose
+         stock launcher was the only handler of that action, so the remote's Input button does nothing once the
+         stock launcher is disabled even with InputKeyService on (Hisense huangshan, Android TV 10: no
+         global_keys.xml, no vendor input picker). Off by default: a TV with its own input picker would otherwise
+         get a chooser on every press. Also "handle_view_inputs": true in a theme's config.json. -->
+    <bool name="handle_view_inputs">false</bool>
+    <!-- Remote buttons that open an app, as "keycode:package" or "KEYCODE_NAME:package" (INPUT_KEY_SERVICE=1 or
+         HOME_KEY_SERVICE=1; both read this one list, and a theme's config.json can set it too). On Google TV the
+         YouTube button sends 190 (KEYCODE_BUTTON_3) to the stock launcher, so it does nothing once launcherx
+         is disabled (Chromecast with Google TV, Xiaomi MiTV-AXFR2): 190:com.google.android.youtube.tv brings
+         it back. The KTC LUMIO VISION remote (Realtek Google TV) sends Netflix 191, YouTube 190,
+         Prime Video 195 and TL;DR 200. Some remotes send several app buttons as one keycode and tell them apart only by scancode
+         (Sony BRAVIA: YouTube, Prime Video and Disney+ are all keycode 196, scancodes 485, 490 and 491); list those
+         as "scan:scancode:package", e.g. scan:490:com.wbd.hbomax, found with `tools/tv.py 'getevent -lt'` (the
+         EV_KEY code, in hex). A scancode entry wins over a keycode. In place of a package, "input:<input id>"
+         switches to that TV input, e.g. scan:227:input:com.tcl.tvinput/.passthroughinput.TvPassThroughService/HW1413744640
+         for HDMI 3 on a TCL Smart TV Pro; the ids are in `tools/tv.py 'dumpsys tv_input'` (hdmi_port=N under
+         TvInputHardwareInfo). An action word in place of a package runs that action instead: back, home, recents,
+         mute (toggles the sound, with the TV's volume bar), sleep (standby, Android 9 and later), screensaver (the
+         one chosen in the TV's settings, or the launcher's clock), settings or wifi; e.g. KEYCODE_PROG_YELLOW:mute
+         and hold:KEYCODE_PROG_YELLOW:sleep. Prefix an entry with "hold:" for the same button's long press:
+         "hold:KEYCODE_BUTTON_8:org.xbmc.kodi" opens Kodi when held for half a second, while the unprefixed entry
+         still opens on a tap; "hold:scan:490:..." works for scancodes. A key with only a hold entry does nothing
+         on a tap. Prefix an entry with "double:" for two quick presses of the App button (scancode 801, or the one app_button_scancode names; the only button with
+         one); a button with a double entry waits 400 ms for a second press before its tap runs. The action words
+         lastapps (a row of the apps used last, over whatever is on screen) and prevapp (switches to the app used
+         before the front one, and back) need no accessibility helper and the usage access. A listed app that is
+         not installed leaves the button doing nothing. Leave empty to omit. -->
+    <string-array name="app_keys" translatable="false">
+        <item>scan:801:apps</item>
+        <!-- The App button's long press opens the Last apps panel, its double press switches to the previous app
+             (Settings > Remote buttons changes both, Reset brings them back). -->
+        <item>hold:scan:801:lastapps</item>
+        <item>double:scan:801:prevapp</item>
+        <!-- Philips TA5 remote: the Netflix, YouTube and Prime Video buttons (scancodes 772, 776, 774),
+             listed so Settings can change what they do; the default is the named app. -->
+        <item>scan:772:com.netflix.ninja</item>
+        <item>scan:776:com.google.android.youtube.tv</item>
+        <item>scan:774:com.amazon.amazonvideo.livingroom</item>
+    </string-array>
+
+    <!-- The scancode this remote's App button sends. The entries above and Settings speak of the Philips TA5's 801, so a
+         remote with another code (PEAQ: 580, KEY_APPSELECT) names it here, in a theme's config.json
+         ("app_button_scancode": 580), and tap, hold and double press work as on the TA5. Find it with
+         `tools/tv.py 'getevent -lt'` while pressing the button: the EV_KEY code, in decimal. -->
+    <integer name="app_button_scancode">801</integer>
+
+    <!-- Package of the stock launcher, for TVs whose firmware turns it back on after it was disabled. XGIMI's
+         com.xgimi.xrmservice does, on every one of its remote keys, power included (docs/TROUBLESHOOTING.md).
+         Whenever that launcher's home screen comes up anyway, HomeKeyService (HOME_KEY_SERVICE=1) sends the TV
+         straight back here. A theme's config.json can set it too. Leave empty to omit. -->
+    <string name="stock_home_redirect" translatable="false"></string>
+    <!-- For TVs whose firmware opens the Live TV app (live_tv_package) by itself at every power-on, with no setting
+         to change it (Changhong / Homwee boards start com.mediatek.wwtv.tvcenter from its own boot receiver, which
+         adb cannot disable on Android 14). While nobody has pressed a key yet after boot or after the screen turns
+         on, HomeKeyService (HOME_KEY_SERVICE=1) sends a Live TV window back to Home; the first key hands control
+         to the user, so opening Live TV on purpose is never undone. The opposite of boot_to_live_tv, and ignored
+         when that is on. A theme's config.json can set it too. Off by default. -->
+    <bool name="power_on_home">false</bool>
+
+    <!-- Show the Solar Hijri (Shamsi) date used in Iran and Afghanistan, e.g. "27 Mehr 1405", above the
+         Gregorian date. -->
+    <bool name="shamsi_date">false</bool>
+
+    <!-- Optional VPN app the network pill opens (hold the pill for Wi-Fi settings), e.g. the package of the
+         VPN you use. Empty: the pill opens Wi-Fi settings. The green VPN badge shows for any VPN either way;
+         with an app set here, a red "VPN off" badge also shows while no VPN is up. -->
+    <string name="vpn_app" translatable="false"></string>
+
+    <!-- The Wi-Fi/Ethernet pill in the top bar. false hides it. It shows "Wi-Fi", never the network
+         name: reading that needs a location right, which the launcher does not ask for.
+         Can also be set with "show_network_pill" in a theme. -->
+    <bool name="show_network_pill">true</bool>
+    <!-- Wallpapers decode as RGB_565 (2 bytes a pixel, 4 MB at 1080p), which bands dark gradients such as a night
+         sky, most of all under wallpaper_dim. true decodes them in 32-bit colour: 8 MB, for TVs with 2 GB or more. -->
+    <bool name="wallpaper_true_color">false</bool>
+    <!-- Rotating wallpapers: show each picture's name under the top-right buttons, from a captions.txt next to the
+         pictures in wallpapers/ ("01-dusk.jpg<TAB>Dusk over the peaks", one per line). A picture without a line
+         shows no name. Can also be set with "wallpaper_captions": true in a theme's config.json. -->
+    <bool name="wallpaper_captions">false</bool>
+    <!-- Rotating wallpapers grouped by the time of day, as JSON: {"morning": [file names], "evening": [...],
+         "night": [...]}. While set, the rotation picks only from the group that fits now: morning from sunrise to
+         noon, evening until half an hour after sunset, night the rest, with the sun at latitude and longitude (07:00
+         and 18:30 without them). It moves to the new group as soon as the time of day changes. A missing or empty
+         group falls back to the whole collection; empty rotates through every picture. A theme can set
+         "wallpaper_moods" as an object. -->
+    <string name="wallpaper_moods" translatable="false"></string>
+    <!-- Hold OK on a tile opens a small menu: Move (picks the tile up for reordering), Remove from Home (only with
+         app_library) and App info. false keeps the old behaviour: holding OK opens the app's App info page.
+         Can also be set with "tile_menu": true in a theme's config.json. -->
+    <bool name="tile_menu">true</bool>
+
+    <!-- Tiles per line in the Apps tab; the tiles shrink to fit (about 110dp wide at 7 columns on a 1080p TV). -->
+    <integer name="columns">7</integer>
+
+    <!-- Basic motion is on; advanced effects are opt-in in the launcher's own Settings screen. -->
+    <bool name="animations">true</bool>
+    <bool name="advanced_effects">false</bool>
+
+    <!-- Optional Default-home tile; keep this key for existing themes and tile-ordering work.
+         Off by default because the chooser is also available from launcher settings. -->
+    <bool name="show_home_settings_shortcut">false</bool>
+
+    <!-- Installed launchable apps, including ordinary Android apps. Also settable in config.json. -->
+    <bool name="app_library">false</bool>
+    <!-- Optional direct Home picker in the app library: OK toggles the checkmark, checked apps first.
+         Off by default; a theme can set "app_library_selection": true (also needs app_library). -->
+    <bool name="app_library_selection">false</bool>
+    <!-- OK opens every app in the library, not only the apps on Home: for a library that holds the apps a theme
+         keeps off Home with hidden_apps. Hold OK still offers Add to Home. app_library_selection wins when both are
+         on. Off by default; a theme can set "library_ok_opens": true (also needs app_library). -->
+    <bool name="library_ok_opens">false</bool>
+
+    <!-- Data rows on Home, in this order from top to bottom: continue_watching, recent_apps, recommendations (Empfehlungen: what the
+         installed apps publish on the TV), watchlist (the Merkliste: titles the viewer chose to watch later; the row
+         shows only while it has entries) and recent_tv. The order here is the default order and holds on Home. Leave
+         one out to switch it off by default; it keeps its place in the base order shown here. A theme's "home_rows"
+         replaces this list. The viewer changes the order on the TV under Launcher settings, Home, Row order (OK picks a
+         row up, Up and Down move it), and the switches on the Home page; that choice wins over this list and the
+         theme. -->
+    <string-array name="home_rows" translatable="false">
+        <item>continue_watching</item>
+        <item>recent_apps</item>
+        <item>recommendations</item>
+        <item>watchlist</item>
+        <item>recent_tv</item>
+    </string-array>
+
+    <!-- Module cards: an app that declares a card (docs/specs/card.md) can stand in for its tile with its own
+         label, caption and glow colour, once you answer Show on the prompt. false: never look for cards or ask. -->
+    <bool name="module_cards">true</bool>
+
+    <!-- Reduced motion: for TVs whose GPU cannot keep up (MediaTek MT5895 on Android 10 is the known case).
+         true keeps the GPU drawing path but calms the movement and draws far fewer frames: the highlight
+         slides with no bounce and settles within 5 frames, every animation lasts 90 ms or less, names, top
+         shelf, glow and highlight appear instead of fading, and there is no tile entrance. Set it
+         here or with "reduced_motion": true in a theme's config.json; false keeps the normal motion. -->
+    <bool name="reduced_motion">false</bool>
+
+    <!-- Online artwork: the hero backdrop for shows (TVmaze, CC BY-SA) is fetched once and cached.
+         false: no request is ever made. Can also be set with "online_artwork": false in config.json. -->
+    <bool name="online_artwork">true</bool>
+
+    <!-- Senderlogo: a live TV station card (Recent TV, channel overview) shows its logo centred straight on
+         the card. The logo comes from tv-logo/tv-logos (raw.githubusercontent.com), is asked for only when the station
+         card is focused, and cached 90 days (a miss 7); cards show only logos already cached. On by default: the
+         owner's decision (ADR 0002), the hint at the switch names the host and what is sent; has its own switch,
+         independent of online_artwork. A theme or config.json can turn it off with "senderlogo": false. -->
+    <bool name="senderlogo">true</bool>
+
+    <!-- One line under the clock: CPU, free memory and free storage. Off by default; a theme can set
+         "show_stats": true. Nothing is read, and the clock does not move, while this is false. -->
+    <bool name="show_stats">false</bool>
+
+    <!-- Time-of-day backdrop behind everything: a dark gradient that follows the clock, with a warm
+         horizon glow around sunrise and sunset. 0 keeps the plain background (the default); 1 to 100
+         sets its opacity. Around 60 reads clearly without hiding a wallpaper. Can also be set with
+         "sky_intensity": 60 in a theme's config.json. -->
+    <integer name="sky_intensity">0</integer>
+    <!-- Where the TV is, in decimal degrees, so the sky's sunrise and sunset glows follow the real sun
+         (computed on the TV, no network). Empty: a fixed temperate day, sunset glow around 19:00.
+         Vilnius: 54.69 and 25.28. -->
+    <string name="latitude" translatable="false"></string>
+    <string name="longitude" translatable="false"></string>
+
+    <!-- Minutes Home may sit untouched before it shows the clock screensaver (ClockActivity); 0 turns it off.
+         Unlike the system screensaver this never starts over live TV or an app, which matters on TVs whose
+         Live TV window does not keep the screen on (CVTE): there the system screensaver would start in the
+         middle of a programme. Can also be set with "home_idle_clock_minutes": 10 in a theme's config.json. -->
+    <integer name="home_idle_clock_minutes">0</integer>
+    <!-- The clock screensaver (Home idle clock and the system screensaver) over Home's wallpaper instead of black with
+         a coloured glow. The clock still moves every minute. Can also be set with "clock_wallpaper" in a theme. -->
+    <bool name="clock_wallpaper">false</bool>
+    <!-- How dark that wallpaper is behind the clock, 0 to 90 %. Can also be set with "clock_wallpaper_dim". -->
+    <integer name="clock_wallpaper_dim">50</integer>
+    <!-- The clock screensaver's slow coloured glow behind the clock. false leaves the clock and date alone on plain black
+         (OLED panels); they still move every minute. Ignored while clock_wallpaper shows a picture. Can also be set
+         with "clock_glow" in a theme. -->
+    <bool name="clock_glow">true</bool>
+</resources>

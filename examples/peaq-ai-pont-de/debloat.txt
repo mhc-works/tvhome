@@ -1,0 +1,22 @@
+# PEAQ "AI PONT DE" (Changhong, device changi), Google TV 14 (API 34), firmware UKNV.260504.001, about 1.9 GB RAM.
+# Apply:   TV_HOST=<tv ip> tools/disable.sh examples/peaq-ai-pont-de/debloat.txt
+# Undo:    TV_HOST=<tv ip> tools/restore.sh examples/peaq-ai-pont-de/debloat.txt com.google.android.apps.tv.launcherx
+# Stock launcher: com.google.android.apps.tv.launcherx
+# Everything is DISABLED, not uninstalled.
+# KEEP: com.homwee.dmt.upgrade and com.homwee.upgrade (updates), com.homwee.synckey (remote keys), com.homwee.factory,
+# com.mediatek.* (Live TV, inputs, pairing), com.homwee.multiscreenshare / mmp.screenshare (mirroring, used),
+# com.homwee.mmp.fileexplorer / imageplayer (USB media, used), Netflix, Prime Video, YouTube (used),
+# Wi-Fi belongs to android.uid.system here, so setupwraith can go; it must go before launcherx, or its RecoveryActivity takes Home.
+
+# Batch 1: telemetry and vendor extras
+tv.anoki.acr.anokiacroptin              # Anoki automatic content recognition
+com.homwee.store                        # shop demo mode
+com.homwee.help                         # vendor help app, also answers a global help button
+com.google.android.feedback
+com.google.android.syncadapters.calendar
+
+# Batch 2: the setup wizard, after signing in to Google (it claims HOME ahead of any new launcher)
+com.google.android.tungsten.setupwraith
+
+# Batch 3: the stock launcher, last, once the new launcher is Home
+com.google.android.apps.tv.launcherx

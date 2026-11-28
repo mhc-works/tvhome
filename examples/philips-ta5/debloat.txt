@@ -1,0 +1,51 @@
+# Philips TA5 (Google TV launcher), Android 14 (API 34), firmware UKN2.241117.001.
+# Rebuilt from the recovery records of the 2026-10-25 setup (five batches plus the stock launcher); every name was enabled before it ran.
+# Checked against the TV on 2026-11-28 with pm list packages -d: every name below is disabled.
+# Not listed, though batch 2 of the records disabled it: org.droidtv.demome (shop demo mode) asks for TV_INPUT_HARDWARE,
+# so disable.sh and check.py --fix leave it on (HDMI, AV and tuner inputs may stay black without it). It is enabled again.
+# Apply:   TV_HOST=<tv ip> tools/disable.sh examples/philips-ta5/debloat.txt
+# Undo:    TV_HOST=<tv ip> tools/restore.sh examples/philips-ta5/debloat.txt com.google.android.apps.tv.launcherx
+# Stock launcher: com.google.android.apps.tv.launcherx
+# Everything is DISABLED, not uninstalled.
+# Costs: MHEG red-button text (org.obs.mhegservice), Ginga interactive TV (tv.mopa.ginga), casting via AirPlay and
+# PlayFi (the three com.mediatek AirPlay and the two com.phorus.playfi packages).
+# Turn one back on with: adb shell pm enable <package>
+
+# Batch 1: telemetry and vendor extras
+com.android.tv.feedbackconsent
+com.google.android.feedback
+com.google.android.partnersetup
+org.droidtv.candeebug
+org.droidtv.gel
+org.droidtv.tv.frameworklogger
+tv.samba.ssm
+
+# Batch 2: ads, content services and broadcast extras
+com.android.adservices.api
+com.android.federatedcompute.services
+com.android.ondevicepersonalization.services
+com.tpv.nftgallery
+org.droidtv.oemtabprovider
+org.obs.mhegservice
+tv.mopa.ginga
+
+# Batch 3: background services, casting and voice
+com.google.android.onetimeinitializer
+com.google.android.play.games
+com.google.android.syncadapters.calendar
+com.mediatek.AirplayAPK
+com.mediatek.airplaydaemon
+com.mediatek.partner.airplay_sys
+com.phorus.playfi.softap
+com.phorus.playfi.tv
+com.tpv.screenshotshare
+org.droidtv.amazonalexa
+
+# Batch 4: apps
+com.google.android.youtube.tvmusic
+
+# Batch 5: the setup wizard
+com.google.android.tungsten.setupwraith
+
+# Batch 6: the stock launcher, last, once the new launcher is Home
+com.google.android.apps.tv.launcherx

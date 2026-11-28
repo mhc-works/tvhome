@@ -1,0 +1,188 @@
+# Themes
+
+A theme is a folder with a `config.json` and, optionally, a picture: a `wallpaper.jpg` or a `wallpapers/`
+collection. Pushing one changes the launcher's dock, layout and look on the TV without rebuilding the
+APK: the launcher reads `config.json` as an overlay over its built-in `config.xml` the next time it starts.
+Choices made in Launcher settings (Apps per row, animations) take priority until you push a theme or
+use `tools/theme.sh --reset`, which clears them.
+
+```bash
+TV_HOST=192.168.1.50 tools/theme.sh themes/aurora          # push a theme and restart Home
+TV_HOST=192.168.1.50 tools/theme.sh --reset                # back to the built-in config.xml
+powershell -ExecutionPolicy Bypass -File tools\theme.ps1 -TvHost 192.168.1.50 themes\aurora
+```
+
+`tools/manage.py list themes` and `list switches` list them from this file, `show <name>` gives one with its
+screenshot, and `manage.py set <switch> <value> --theme <your folder>` writes a key into a theme of your own and
+pushes it with `theme.sh`.
+
+| Theme | What it does | Screenshot |
+|---|---|---|
+| `default/` | The built-in look written out as JSON, as a starting point for your own | <img src="default/screenshot.jpg" width="320" alt="default theme"> |
+
+Every theme folder has a `screenshot.jpg` of Home with that theme on a real TV. `tools/theme.sh` never
+pushes it; it is only here so you can see a theme before you try it.
+
+## Keys
+
+Every key is optional; a missing key keeps the value from `config.xml`, an unknown or wrongly typed key
+is ignored, and a file that doesn't parse is ignored as a whole, so a theme can never break Home.
+
+Each key has (or is waiting for) a screenshot of it on a real TV in [`docs/switches.md`](../docs/switches.md).
+A new key needs one there in the same pull request.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `tv_host` | string, tools only | A TV's file in `tvs/<name>/config.json` (see [`tvs/README.md`](../tvs/README.md)): the TV's IP address or `IP:port`, read by `tools/tv.py` when the TV is addressed by name. The launcher ignores it |
+| `channels` | list of channel names, tools only | In the same file: your favourite channels, in order, for the channel tools. The launcher ignores it |
+| `dock_apps` | list of package names | The dock row, in order; missing apps are skipped |
+| `hidden_apps` | list of package names | Never shown as tiles |
+| `live_tv_package`, `live_tv_action` | string | The Live TV app and, if it has no leanback entry, the action to start it with |
+| `live_tv_input_id` | string | Exact system tuner for the Inputs menu's Live TV row; opens its channel collection. Empty keeps automatic selection. Missing input or unsupported collection falls back to the app's normal launch. HAAM satellite example |
+| `live_tv_banner` | string | Recent TV also remembers stations picked inside the Live TV app (`live_tv_package`): the two view ids of that app's channel banner, `number_id,name_id`, read by `InputKeyService` after a channel change. Empty reads nothing. PEAQ: `banner_simple_first_line,banner_simple_channel_name` |
+| `live_tv_channel_list` | string | For a Live TV app that keeps several channel lists and switches lists when a station of another one is opened: offer and open only the stations whose `internal_provider_flag1` has this value. Empty offers every station. PEAQ: `3` ("Allgemeiner Satellit"; `4` is "Bevorzugter Satellit") |
+| `source_panel_service`, `source_panel_action` | string | The TV's own source panel, for sets with no TvInputManager: a service, or an activity (BYINTEK U4). Without a Live TV app, the Inputs pill opens it directly |
+| `source_panel_extra` | `"name=value"` | One int extra sent with the source panel (Coocaa OS: `control_center_command=100`) |
+| `coocaa_sources` | bool | Coocaa OS (Skyworth, China): list the sources from `com.skyworth.tv` in the Inputs menu, ahead of the source panel |
+| `launch_actions` | list of `"package=action"` | Tiles that open a screen of the app instead of its start screen; an action that no longer resolves opens the app normally (MagentaTV's guide: `com.telekom.onetv.tv.pl=com.telekom.onetv.tv.pl.action.PROGRAM_GUIDE`) |
+| `app_labels` | list of `"package=Name"` | A tile's name instead of the app's own (MagentaTV as `com.telekom.onetv.tv.pl=TV`) |
+| `app_banners` | list of `"package=banner_name"` | A tile's artwork from a `banner_*` drawable bundled with the launcher (`banner_tv`: magenta with the Live TV glyph) |
+| `input_action` | string | Action sent with an HDMI/AV row's channel URI when nothing handles the standard `VIEW` (XGIMI: `com.xgimi.action.hdmiPlayer`). Only a handler-less set gets here; any app that claims the channel MIME type takes the row instead, so check with `query-activities` ([#805](https://github.com/Gathin23/cleanyourtv/issues/805)) |
+| `input_uri_scheme` | string | Scheme an HDMI/AV row's passthrough URI is sent with instead of `content://`, with no MIME type (YaOS: `live-tv`, which its source player answers) |
+| `input_sources` | list, `config.xml` only | Vendor source numbers for the Inputs menu, `HW<n>=<number>` by the input id's last part; a mapped input opens by sending `input_action` with the number as the int extra `input`, and `HW<n>=-` leaves a port the set doesn't have out of the menu. Xiaomi/Redmi China firmware: redmi-mitv-mftp0. Not read from a theme |
+| `columns` | 1 to 8 | Tiles per row; tiles shrink to fit from 5 up |
+| `show_network_pill` | bool | The Wi-Fi/Ethernet pill in the top bar (`true` by default); `false` hides it |
+| `wallpaper_true_color` | bool | Decode wallpapers in 32-bit colour (8 MB at 1080p) instead of RGB_565 (4 MB), which bands dark gradients such as a night sky; for TVs with 2 GB or more (`false` by default) |
+| `app_library` | bool | An App library pill after the last Home row: every installed app, add one to Home or take it off (`false` by default). The choices stay on the TV when a theme is pushed or reset; see [docs/app-library.md](../docs/app-library.md) |
+| `app_library_selection` | bool | OK toggles Home checkmarks in the library; checked apps first, both groups alphabetized. Hiding keeps focus on the adjacent next app (previous at the end). Requires `app_library`; `false` preserves the standard open/long-press behavior |
+| `library_ok_opens` | bool | OK opens every app in the library, not only the ones on Home, for a library that holds the apps `hidden_apps` keeps off Home; holding OK still offers Add to Home, and cards drop their "Add to Home" line. Requires `app_library`; `app_library_selection` wins when both are on; `false` by default |
+| `shamsi_date` | bool | Show the Solar Hijri date above the Gregorian one |
+| `module_cards` | bool | Look for module cards and ask about them (`true`); `false` turns the feature off |
+| `reduced_motion` | bool | Calmer motion for weak GPUs: the highlight slides without bouncing and settles within 5 frames, every animation lasts 90 ms or less, names, the top shelf, the glow and the highlight appear instead of fading, and there is no tile entrance (`false` by default) |
+| `boot_to_live_tv` | bool | Open the Live TV app (`live_tv_package`) on the first Home after the TV starts, once per boot |
+| `open_on_start_choice` | bool | `true` adds an **Open on start** row to Launcher settings: pick an app on the TV, and the first Home after each boot opens it instead (once per boot; `boot_to_live_tv` wins when both are set; an app that is gone or disabled leaves Home on screen). Off by default |
+| `vpn_app` | string | App the network pill opens when a VPN is configured; also shows a red "VPN off" badge while no VPN is up |
+| `animations` | bool | Basic focus, glass, title and tile entrance motion; true by default |
+| `advanced_effects` | bool | Optional lifted tile, icon zoom, smooth ambient colour and app opening effects; false by default |
+| `show_home_settings_shortcut` | bool | Keep the optional Default-home tile visible when the TV has a home picker; false by default |
+| `show_stats` | bool | One line under the clock with CPU, free memory and free storage. Off unless set |
+| `home_rows` | list of row ids | Fork Home: the default order of the data rows, top to bottom, and which are on (`continue_watching`, `recent_apps`, `recommendations`, `watchlist`, `recent_tv`; a row left out is off and keeps its base place); the order and switches chosen on the TV in Settings, Home win over it |
+| `continue_watching_hidden_apps` | list of package names | Fork Home: Apps that start unchecked in Weiterschauen: Apps, each set once; a change on the TV wins |
+| `recommendations_hidden_apps` | list of package names | Fork Home: the same for Empfehlungen: Apps |
+| `online_artwork` | bool | Fork Home: fetch a large picture for a show (TVmaze, then TMDB) or film (TMDB) that has none, cached on disk (`true` by default); `false` makes no request |
+| `senderlogo` | bool | Fork Home: a live station card in Recent TV and in the channel overview shows its Senderlogo centred on the card (cached logos only; focusing the card fetches it), from tv-logo/tv-logos on raw.githubusercontent.com (`true` by default, see ADR 0002); independent of `online_artwork`; `false` makes no request. Inputs are never asked |
+| `tmdb_api_key` | string | Fork Home: your own TMDB v3 key or v4 read access token; lets `online_artwork` ask TMDB for shows and films TVmaze lacks, and sends the focused title there. Empty: TMDB is never asked. This product uses the TMDB API but is not endorsed or certified by TMDB |
+| `handle_view_inputs` | bool | Answer the system input switcher (`VIEW_INPUTS`, what the remote's Input button becomes) with the Inputs menu, for sets whose stock launcher was its only handler (Hisense huangshan); `false` by default so a TV with its own input picker never gets a chooser |
+| `background_color` | `#RRGGBB` | Colour behind everything; black by default |
+| `sky_intensity` | 0 to 100 | Time-of-day backdrop: a dark gradient that follows the clock, 0 hides it (default) |
+| `wallpaper` | bool | Show the theme's picture, `wallpaper.jpg` or its `wallpapers/` collection (`true`), or draw neither (`false`) |
+| `wallpaper_rotation_minutes` | 0 to 1440 | Rotate images in the theme's `wallpapers/` folder at this interval; 0 keeps the single-image behaviour. A negative or non-numeric value is ignored, and 0 means "no rotation", not "every minute" |
+| `wallpaper_order` | `shuffle` or `sequential` | How a collection advances. `shuffle` (the default, and what launchers did before this key existed) avoids repeating the current picture; `sequential` walks the folder in filename order and wraps at the end. An unknown value falls back to `shuffle` |
+| `wallpaper_dim` | 0 to 90 | Black overlay over wallpaper images, in percent; 0 by default and no shade view at all |
+| `wallpaper_captions` | bool | With a rotating collection, the shown picture's name under the top-right buttons, from `wallpapers/captions.txt` (`001.jpg<TAB>Dusk over the peaks`, one per line); a picture without a line shows no name (`false` by default) |
+| `wallpaper_moods` | object | A rotating collection grouped by time of day: `{"morning": [...], "evening": [...], "night": [...]}` with file names from `wallpapers/`. Morning runs from sunrise to noon, evening until half an hour after sunset, night the rest, with the sun at config.xml's `latitude` and `longitude` (07:00 and 18:30 without them); a missing group rotates through every picture. Unset by default |
+| `tile_menu` | bool | Hold OK or press the remote's Menu key on a tile to open a small menu: Move, Remove from Home (with `app_library`) and App info. `false` (the default) keeps holding OK as a shortcut to the app's App info page and leaves Menu unchanged |
+| `festival` | string | Turns on a festive skin: the network pill becomes a diya whose flame follows the connection, Inputs a temple bell, Settings a marigold, and the first Home of the day gets a petal shower. `dussehra` and `diwali` have built-in greetings |
+| `festival_until` | `YYYY-MM-DD` | Last day the festive skin shows; it switches itself off after that. A malformed date turns it off |
+| `greeting` | string | Replaces the time-of-day greeting while the festive skin is on |
+| `accent_color` | `#RRGGBB` | Colour of the focus glow while the festive skin is on; diya gold if not set |
+| `settings_key_keycodes` | list of keycodes | Remote buttons that open Settings, for `HomeKeyService` (TCL Google TV gear: `[83]`) |
+| `app_button_scancode` | number | The scancode this remote's App button sends (default 801, the Philips TA5's). Tap, hold and double press then work as on the TA5; PEAQ: `580` |
+| `settings_key_panel` | bool | Those buttons open a small quick settings panel (TV settings, Display, Network, Apps, Launcher settings) instead of the TV's Settings |
+| `settings_fallback_components` | list, `config.xml` only | Vendor screens tried in order when nothing usable answers the standard Settings action (Xiaomi China, TCL/FFALCON, and Fire OS, where the real menu lives in its launcher), each as `package/activity`; the first one whose package is installed wins, and when none is, the standard intent is sent anyway and may open nothing. Fire OS answers that intent with a `CTSDummy` stub, which counts as missing so the fallback runs. A package named here also has to be listed in the launcher's `<queries>` (Android 11 package visibility), so a set whose settings app is neither of these needs a build, not a theme push. Not read from a theme |
+| `input_key_keycodes` | list of keycodes | More remote buttons that open the input switcher, for `InputKeyService` (`KEYCODE_TV` and `KEYCODE_TV_INPUT` always do) |
+| `app_keys` | list of strings | Remote buttons that open an app, as `"190:com.google.android.youtube.tv"` or `"KEYCODE_BUTTON_3:com.google.android.youtube.tv"`, or by scancode as `"scan:490:com.wbd.hbomax"` for remotes that share one keycode between app buttons (Sony BRAVIA), for `InputKeyService` or `HomeKeyService`. `"input:<input id>"` in place of the package switches to a TV input instead, e.g. `"scan:227:input:com.tcl.tvinput/.passthroughinput.TvPassThroughService/HW1413744640"` for an HDMI port (ids from `dumpsys tv_input`). `"inputs"` in place of the package opens the Inputs menu, for a remote whose source button sends a key Android does not map, e.g. `"scan:365:inputs"` (TCL 65C745). An action word in place of the package runs that action: `back`, `home`, `recents`, `mute`, `sleep` (standby, Android 9 and later), `screensaver`, `settings`, `wifi`, `lastapps` (the apps used last, as a row) or `prevapp` (the previous app, and back), e.g. `"KEYCODE_PROG_YELLOW:mute"`. Prefix an entry with `hold:` to make it the long-press action, e.g. `"hold:190:com.netflix.ninja"`, while the unprefixed entry still opens on a tap; `double:scan:801:prevapp` is the action of two quick presses of the App button (scancode 801 only) |
+| `key_filter` | bool | `false` makes the key helpers stop filtering keys while staying enabled. Use it on firmware where any key-filtering accessibility service breaks long-press repeat (TCL Google TV on Android 12): the remote buttons above stop working, and volume repeat comes back |
+| `gamepad_passthrough` | bool | `true` makes the key helpers stop filtering keys while a game controller is connected, so games see its buttons (Steam Link with an Xbox controller, Moonlight with two controllers); the remote buttons above do nothing until it disconnects. Needs `key_filter` on. A voice remote that reports a joystick does not count. Off by default |
+| `consume_volume_keys` | bool | `true` makes the key helpers swallow Volume Up/Down and repeat a held one themselves (after 500 ms, every 60 ms). Use it on firmware that applies a volume key both before the helper and when the helper hands it back, so one tap moves two steps (TCL G03 / BeyondTV4, Android 11, [#1100](https://github.com/Gathin23/cleanyourtv/issues/1100)). Needs `key_filter` on. Off by default |
+| `stock_home_redirect` | string | Stock launcher package; if the firmware turns it back on (XGIMI), its home screen is sent straight back here (`HOME_KEY_SERVICE=1`) |
+| `power_on_home` | bool | For firmware that opens the Live TV app (`live_tv_package`) by itself at every power-on (Changhong / Homwee): until the first key press after boot or screen-on, that Live TV window is sent back to Home (`HOME_KEY_SERVICE=1`). Ignored with `boot_to_live_tv`, or with Live TV as the Open on start app. Off by default |
+| `race_calendar` | list of races | F1 race-weekend mode: from 12 hours before a weekend's first session until 4 hours after the race starts, a panel under the clock shows the next session with a countdown (or the live one) and the weekend's session times in the TV's time zone. Write it with `tools/race_calendar.py <theme folder>`, which fetches the season from the free Jolpica API; the launcher itself never goes online |
+| `home_idle_clock_minutes` | 0 to 1440 | Minutes Home may sit untouched before it shows the clock screensaver (a thin clock and date drifting over a slow glow, as the system "Clock" screensaver does). Any key returns to Home. It starts only from Home, never over Live TV or an app; 0 is off (default) |
+| `clock_wallpaper` | bool | The clock screensaver over Home's wallpaper instead of black with a coloured glow; the clock still moves every minute (`false` by default) |
+| `clock_wallpaper_dim` | 0 to 90 | How dark that wallpaper is behind the clock, in percent (50 by default) |
+| `clock_glow` | bool | The clock screensaver's coloured glow (`true` by default); `false` leaves the moving clock on plain black, e.g. for an OLED |
+
+## Wallpapers
+
+`wallpaper.jpg` is drawn full screen behind the launcher, centre-cropped. Keep it dark, 1920×1080 and
+under about 300 KB: the text, the hero name and the dock band are designed for black, and a 1 GB TV
+decodes the picture into memory on every Home start. Pictures larger than the screen are scaled down to
+it; a picture that is still over 4K (about 8.4 million pixels) after it is sampled down to the screen is not shown at all, and the plain colour stays.
+
+For a wallpaper collection, place JPEG, PNG or WebP files in the theme’s `wallpapers/` folder beside `config.json`, then set:
+
+```json
+{ "wallpaper": true, "wallpaper_rotation_minutes": 30, "wallpaper_dim": 40, "wallpaper_order": "sequential" }
+```
+
+The last displayed picture is remembered on the TV, so a restart or reboot resumes from it rather than
+starting over at the first image in `sequential` mode. Missing an interval while the TV is asleep or
+unplugged does not replay the missed pictures: Home moves on at most once when it wakes. Replacing the
+collection starts playback from the new collection's first picture. A collection with one picture is
+shown once and never blanked on a timer. Images are centre-cropped to fill the 16:9 screen; dimming is
+drawn as a black overlay above the picture and below the launcher's text.
+
+When you apply a theme, its collection replaces the one already on the TV. Use filenames containing
+only letters, digits, underscores, dots and hyphens. Images can come from any source; check that you
+have permission to use them. The launcher considers
+up to 100 nonempty images, at most 10 MB each, skips unreadable files and keeps the last good background.
+An empty collection falls back to `wallpaper.jpg`, or the background colour if no image is available.
+`"wallpaper": false` disables both single-image and collection backgrounds.
+
+Selection is random without an immediate repeat when alternatives exist. The current image and its
+change time survive app/process restarts. Rotation runs only while Home is visible; on return from
+another app, an overdue background changes then. Images are decoded on a worker thread and bounded
+to the screen size. There is no download service, Internet permission or computer-side scheduler.
+The original system idle screensaver is left unchanged.
+
+The wallpaper is a theme choice only; Launcher settings on the TV has no row for it.
+
+## Reduced motion
+
+`"reduced_motion": true` keeps the look but calms the movement and draws far fewer frames: the
+highlight slides without bouncing and settles within 5 frames, every animation (tile zoom, dropdowns,
+the app library) lasts 90 ms or less, names, the top shelf, the glow and the highlight appear instead of
+fading, and there is no tile entrance. Use it on TVs whose GPU cannot keep up; a MediaTek MT5895 on
+Android 10 is the known case. The default, `false`, keeps the normal motion.
+
+```json
+{ "reduced_motion": true }
+```
+
+## Time-of-day backdrop
+
+`"sky_intensity": 60` draws a dark gradient over the wallpaper and behind everything else, that follows the
+clock: night blues, a soft blue day, then a warm horizon that peaks at seven in the evening.
+The glow near the bottom edge travels from left to right with the sun. The colours stay dark so the
+white clock, the hero name and the dock band keep their contrast. It is drawn as one 480×270 bitmap
+and redrawn once a minute, never animated, so even a 1 GB TV has nothing to keep up with. `0` keeps
+the plain background; the default is off (the reference launcher looks exactly as before).
+
+```json
+{ "sky_intensity": 60 }
+```
+
+That evening peak is a fixed reference day, sunrise 07:30 and sunset 19:00 on the TV's clock. The
+launcher follows the real sun only when `latitude` and `longitude` are set in
+`launcher/app/src/main/res/values/config.xml`, which is a build setting a theme cannot carry: see
+[docs/sky.md](../docs/sky.md) for the two lines and what still falls back.
+
+## Adding a theme
+
+Want a step-by-step prompt to hand to a coding agent with shell access to the TV?
+[`CREATE_A_THEME.md`](CREATE_A_THEME.md) walks this from the TV side, in the keys below.
+
+Open a PR with a new folder here containing:
+
+- `config.json`, the theme itself.
+- `screenshot.jpg`, **required**: Home on a real TV with the theme pushed, not a mock-up or an
+  emulator. Take it with `tools/tv.py 'screencap -p /sdcard/s.png'` and
+  `tools/tv.py --pull /sdcard/s.png s.png`, then save it as a JPEG at 1280×720 (16:9) under 300 KB,
+  for example `sips -z 720 1280 -s format jpeg s.png --out screenshot.jpg` on macOS. Leave the focus on
+  the dock so the glow and the hero name show. A PR without it fails CI (`tests/test_themes.py`).
+- `wallpaper.jpg` or `wallpapers/` if the theme uses them.
+
+Then add a row to the table above with the screenshot, the same way as the others. Keep the dock list
+generic (the big streaming apps) unless the theme is for a specific TV, and say which TV you tried it on
+in the PR description.

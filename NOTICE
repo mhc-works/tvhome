@@ -1,0 +1,51 @@
+MHC TV-Home
+Copyright (C) 2026 mhc-works
+
+MHC TV-Home is free software under the GNU Affero General Public License, version 3 or (at your
+option) any later version (AGPL-3.0-or-later). The licence text is in the file LICENSE. This program
+is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
+implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the licence for details.
+
+Additional term under section 7(b) of the GNU AGPL version 3
+
+Anyone who modifies this work or conveys it, modified or not, must keep the author attribution
+"MHC TV-Home, by mhc-works" and the statement of origin below, both in this NOTICE file and in the
+About section of the launcher (Launcher settings, "Back up and reset", under "MHC TV-Home"). A
+modified version may add its own attribution beside these but may not remove them.
+
+Origin
+
+MHC TV-Home started from Clean Your TV by Gathin, https://github.com/Gathin23/cleanyourtv, and
+still contains parts of it. Much of the launcher came in through SferaDev's fork of it,
+https://github.com/SferaDev/android-tv. That fork is under the same MIT License, with the same
+copyright line. All parts from Clean Your TV and from the fork are licensed under the MIT License
+below. Its text and copyright line are kept unchanged, as that licence requires.
+
+----------------------------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Gathin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
+
+The Outfit typeface in launcher/app/src/main/res/font/outfit.ttf is copyright The Outfit Project
+Authors and licensed under the SIL Open Font License 1.1, see launcher/FONT-LICENSE-OFL.txt.

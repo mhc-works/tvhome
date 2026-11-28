@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys only: no accessibilityEventTypes (0), so the system never calls into the launcher for
+     accessibility events, which both services ignore. Key filtering depends only on
+     flagRequestFilterKeyEvents and canRequestFilterKeyEvents, not on the event types.
+     live_tv_banner is the exception: with it set, InputKeyService adds typeWindowContentChanged for the Live TV
+     app at runtime and reads its channel banner, which is what canRetrieveWindowContent is for. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
+    android:canRequestFilterKeyEvents="true"
+    android:settingsActivity="com.mhc_works.tvhome.RemoteButtonsSettings"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/input_key_service_description" />

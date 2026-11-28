@@ -1,0 +1,6 @@
+{
+  "tv_host": "192.168.1.50",
+  "channels": ["Das Erste HD", "ZDF HD"],
+  "tmdb_api_key": "",
+  "dock_apps": ["com.netflix.ninja"]
+}

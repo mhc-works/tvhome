@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A Schnelleinstellungen tile: dark and rounded, light when focused. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/focus_fill" />
+            <corners android:radius="@dimen/radius_large" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#F2464441" />
+            <corners android:radius="@dimen/radius_large" />
+        </shape>
+    </item>
+</selector>

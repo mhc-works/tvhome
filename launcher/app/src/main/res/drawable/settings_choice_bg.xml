@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A Launcher-Einstellungen row, as the TV's Einstellungen draw it: bare until focused, then a light bar that fills the
+     64 dp row, with the design scale's small corners (the TV draws 63 dp and 10 dp). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- A row picked up on the Reihenfolge page: the bar in the warm amber of a held thing. -->
+    <item android:state_activated="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/settings_row_picked" />
+            <corners android:radius="@dimen/radius_small" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/settings_focus_bar" />
+            <corners android:radius="@dimen/radius_small" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+</selector>

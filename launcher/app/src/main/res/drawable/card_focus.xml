@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Focus ring drawn over a card, nested in its corners: the stroke is centred on the ring's path, so a 4dp ring
+     rounding at 10dp has its outer edge on the card's 12dp outline (radius_medium) and its inside at 8dp
+     (radius_small). No card colour shows between the ring and the corner. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <stroke android:width="4dp" android:color="@color/focus_ring" />
+            <corners android:radius="10dp" />
+        </shape>
+    </item>
+    <item android:drawable="@android:color/transparent" />
+</selector>

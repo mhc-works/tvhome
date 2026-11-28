@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The colours of the Launcher-Einstellungen, each named once. The first block is the table in
+     docs/settings-layout-spec.md (tests/test_settings_colours.py keeps the two the same); the rest are the
+     launcher's own. The settings layouts and drawables use these names and hold no hex values. -->
+<resources>
+    <!-- The launcher's warm graphite (docs/settings-layout-spec.md, Colours): the page is ambient_page, the right
+         panel tv_card_surface, and the text roles of values/design_scale.xml made opaque on the page or the bar. -->
+    <color name="settings_background">#FF121110</color>
+    <color name="settings_panel_hub">#FF1F1E1C</color>
+    <color name="settings_panel_page">#FF1F1E1C</color>
+    <color name="settings_focus_bar">#FFE8E6E2</color>
+    <color name="settings_row_title">#FFFFFFFF</color>
+    <color name="settings_row_title_focused">#FF111111</color>
+    <color name="settings_row_subtitle">#FFDCDCDB</color>
+    <color name="settings_row_subtitle_focused">#FF676665</color>
+    <color name="settings_icon_circle">#FF2A2826</color>
+    <color name="settings_icon_circle_focused">#FFD6D3CE</color>
+    <color name="settings_title">#FFFFFFFF</color>
+    <!-- The section labels on a page (SettingsActivity.label). -->
+    <color name="settings_hub_label">#FFA0A09F</color>
+
+    <!-- The launcher's own: the glyph in the icon circle. -->
+    <color name="settings_icon_glyph">#FFFFFFFF</color>
+    <color name="settings_icon_glyph_focused">#FF111111</color>
+    <!-- The row picked up on the Reihenfolge page: the focus bar turned warm amber, text stays dark on it. -->
+    <color name="settings_row_picked">#FFE2B26A</color>
+
+    <!-- The switch on a row: darker on the focused row's light bar so it stays readable. Warm greys, green when on. -->
+    <color name="settings_switch_thumb">#FFC2BFBA</color>
+    <color name="settings_switch_thumb_on">#FFFFFFFF</color>
+    <color name="settings_switch_thumb_focused">#FF64615D</color>
+    <color name="settings_switch_thumb_on_focused">#FF1B5E3A</color>
+    <color name="settings_switch_track">#FF64615D</color>
+    <color name="settings_switch_track_on">#FF4DAE6D</color>
+    <color name="settings_switch_track_focused">#FF86837E</color>
+    <color name="settings_switch_track_on_focused">#FF2E7D4F</color>
+</resources>

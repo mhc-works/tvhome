@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher-Einstellungen laid out as the TV's own Einstellungen (docs/settings-layout-spec.md). One content column,
+     the page, serves as the hub's preview too: moved 504 dp right and dimmed it is the preview, so nothing changes
+     size or wrapping between the two. SettingsActivity fills it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/settings_background">
+
+    <!-- The right panel (from 562 dp, 58.5%) stays put behind hub and page. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="58.5" />
+
+        <View
+            android:id="@+id/rightPanel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="41.5"
+            android:background="@color/settings_panel_hub" />
+    </LinearLayout>
+
+    <!-- Hub: title origin x = 128 dp, bars from 100 dp, 356 dp wide (the measured TV values on the design scale). -->
+    <LinearLayout
+        android:id="@+id/hubPane"
+        android:layout_width="460dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="100dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="64dp"
+            android:paddingStart="28dp"
+            android:text="@string/launcher_settings"
+            android:textColor="@color/settings_title"
+            android:textSize="@dimen/text_size_display"
+            android:fontFamily="@string/font_regular"
+            android:textAlignment="viewStart" />
+
+        <FrameLayout
+            android:id="@+id/hubScroll"
+            android:layout_width="356dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="56dp"
+            android:clipChildren="false">
+
+            <LinearLayout
+                android:id="@+id/hubRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="36dp" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- The page: the same column as the hub's, title origin x = 128 dp. -->
+    <LinearLayout
+        android:id="@+id/pageContent"
+        android:layout_width="356dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="100dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/pageTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="64dp"
+            android:paddingStart="28dp"
+            android:paddingEnd="32dp"
+            android:textColor="@color/settings_title"
+            android:textSize="@dimen/text_size_display"
+            android:fontFamily="@string/font_regular"
+            android:textAlignment="viewStart" />
+
+        <TextView
+            android:id="@+id/pageHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_s"
+            android:paddingStart="28dp"
+            android:paddingEnd="32dp"
+            android:maxLines="2"
+            android:textColor="@color/settings_row_subtitle"
+            android:textSize="@dimen/text_size_caption"
+            android:textAlignment="viewStart"
+            android:visibility="gone" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="20dp"
+            android:clipToPadding="false"
+            android:paddingBottom="32dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/pageRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>

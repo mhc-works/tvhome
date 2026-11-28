@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The TV card's graphite surface, one flat fill a step lighter than the tab page, with a hairline edge;
+     CardRow's outline rounds its corners. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/tv_card_surface" />
+    <stroke android:width="1dp" android:color="@color/tv_card_edge" />
+    <corners android:radius="@dimen/radius_medium" />
+</shape>

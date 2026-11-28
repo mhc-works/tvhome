@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs launcher/check.sh (launcher build, lint, size gate and the Python tests) before every push, so CI
+# does not fail first. Enable once per clone:
+#   git config core.hooksPath .githooks
+# Skip it for one push with: git push --no-verify
+set -euo pipefail
+exec "$(git rev-parse --show-toplevel)/launcher/check.sh"

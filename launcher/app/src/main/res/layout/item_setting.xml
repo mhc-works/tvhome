@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One row of a Launcher-Einstellungen page, measured off the TV's Einstellungen: 64 dp pitch, text origin 28 dp
+     into the bar (20 dp when focused, see SettingsActivity.row), 32 dp kept free at the end. A value ends the title
+     line, the summary has the full width below, and a switch sits at the end. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="64dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:clipToPadding="false"
+    android:clipChildren="false"
+    android:paddingStart="28dp"
+    android:paddingEnd="32dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
+    android:background="@drawable/settings_choice_bg"
+    android:focusable="true"
+    android:clickable="true">
+
+    <LinearLayout
+        android:id="@+id/inner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:duplicateParentState="true">
+
+        <View
+            android:id="@+id/swatch"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="@dimen/space_m"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:duplicateParentState="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:duplicateParentState="true">
+
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@drawable/row_title"
+                    android:duplicateParentState="true"
+                    android:textSize="@dimen/text_size_body"
+                    android:fontFamily="@string/font_medium"
+                    android:textAlignment="viewStart" />
+
+                <TextView
+                    android:id="@+id/value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:textColor="@drawable/row_summary"
+                    android:duplicateParentState="true"
+                    android:textSize="@dimen/text_size_caption"
+                    android:fontFamily="@string/font_medium"
+                    android:maxWidth="152dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/summary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:textColor="@drawable/row_summary"
+                android:duplicateParentState="true"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:textSize="@dimen/text_size_caption"
+                android:fontFamily="@string/font_regular"
+                android:textAlignment="viewStart"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- On/off rows: the row itself is the focus and the click; the switch only shows the state. -->
+        <Switch
+            android:id="@+id/toggle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:focusable="false"
+            android:clickable="false"
+            android:duplicateParentState="true"
+            android:thumbTint="@drawable/switch_thumb"
+            android:trackTint="@drawable/switch_track"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

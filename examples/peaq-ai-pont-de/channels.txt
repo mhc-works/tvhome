@@ -1,0 +1,11 @@
+# Template for a channel order: a few example lines, not a real order. Yours is the key `channels` in
+# tvs/<name>/config.json (tvs/README.md), which stays on your computer.
+# One channel per line, spelled as the TV shows it. Line n is channel number n in "Alle Sender"
+# and entry n of Favoriten1. tools/channels.py reads a file like this one when you pass its path;
+# the guide is tools/channels.md.
+
+Das Erste HD
+ZDF HD
+RTL Television
+SAT.1
+ProSieben
