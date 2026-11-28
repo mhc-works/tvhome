@@ -22,8 +22,10 @@ for direction in UP DOWN LEFT RIGHT; do
     adb exec-out screencap -p > "$screenshotDirectory/dpad-$direction.png"
 done
 
-adb logcat -d > "$screenshotDirectory/logcat.txt"
-if grep -E "FATAL EXCEPTION|ANR in com.mhc_works.tvhome" "$screenshotDirectory/logcat.txt"; then
+# The full log stays for diagnosis; only a crash of our process counts, not one of another emulator app.
+# A Java crash logs "AndroidRuntime: Process: <package>, PID: ..." right after "FATAL EXCEPTION".
+adb logcat -d -v threadtime > "$screenshotDirectory/logcat.txt"
+if grep -E "AndroidRuntime: Process: $packageName,|ANR in $packageName" "$screenshotDirectory/logcat.txt"; then
     echo "The launcher crashed or hung; see logcat.txt in the artifact." >&2
     exit 1
 fi

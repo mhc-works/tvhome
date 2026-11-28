@@ -5,7 +5,11 @@ A new workflow is covered by the pin test with no edit; a new rule for one workf
 
 Run from the repository root: python3 -m unittest discover -s tests -v
 """
+import os
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -43,11 +47,54 @@ class WorkflowTest(unittest.TestCase):
             self.assertIn(event, text)
         self.assertIn("android-emulator-runner@", text)
 
-    def test_emulator_job_fails_on_a_crash_or_anr(self):
+    def test_emulator_job_calls_the_smoke_script(self):
         self.assertIn("emulator-smoke.sh", EMULATOR_WORKFLOW.read_text())
-        text = EMULATOR_SCRIPT.read_text()
-        self.assertIn("FATAL EXCEPTION", text)
-        self.assertIn("ANR in com.mhc_works.tvhome", text)
+
+
+# A fake adb records every call and prints $FAKE_LOGCAT for "logcat -d"; a fake sleep returns at once.
+FAKE_ADB = """#!/usr/bin/env bash
+echo "$*" >> "$FAKE_CALLS"
+case "$*" in "logcat -d"*) cat "$FAKE_LOGCAT" ;; esac
+"""
+CLEAN_LOG = "11-28 10:00:00.000  100  100 I ActivityManager: Start proc com.mhc_works.tvhome\n"
+OTHER_CRASH = ("11-28 10:00:01.000  200  200 E AndroidRuntime: FATAL EXCEPTION: main\n"
+               "11-28 10:00:01.000  200  200 E AndroidRuntime: Process: com.android.systemui, PID: 200\n")
+OUR_CRASH = ("11-28 10:00:01.000  300  300 E AndroidRuntime: FATAL EXCEPTION: main\n"
+             "11-28 10:00:01.000  300  300 E AndroidRuntime: Process: com.mhc_works.tvhome, PID: 300\n")
+OUR_ANR = "11-28 10:00:02.000  400  400 E ActivityManager: ANR in com.mhc_works.tvhome (.MainActivity)\n"
+
+
+class EmulatorSmokeScriptTest(unittest.TestCase):
+    def run_script(self, log):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        fake_bin = folder / "bin"
+        fake_bin.mkdir()
+        for name, body in (("adb", FAKE_ADB), ("sleep", "#!/usr/bin/env bash\n")):
+            (fake_bin / name).write_text(body)
+            (fake_bin / name).chmod(0o755)
+        (folder / "logcat").write_text(log)
+        environment = dict(os.environ, PATH=f"{fake_bin}:{os.environ['PATH']}",
+                           FAKE_CALLS=str(folder / "calls"), FAKE_LOGCAT=str(folder / "logcat"))
+        result = subprocess.run(["bash", str(EMULATOR_SCRIPT), "app.apk", str(folder / "out")], env=environment,
+                                capture_output=True, text=True, timeout=60)
+        self.assertTrue((folder / "out" / "logcat.txt").exists())
+        return result, (folder / "calls").read_text().splitlines()
+
+    def test_a_clean_log_passes_and_presses_every_direction_in_order(self):
+        result, calls = self.run_script(CLEAN_LOG)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        presses = [call.rsplit("_", 1)[1] for call in calls if call.startswith("shell input keyevent")]
+        self.assertEqual(presses, [d for d in ("UP", "DOWN", "LEFT", "RIGHT") for _ in range(8)])
+
+    def test_a_crash_of_another_app_passes(self):
+        self.assertEqual(self.run_script(OTHER_CRASH)[0].returncode, 0)
+
+    def test_a_crash_of_the_launcher_fails(self):
+        self.assertEqual(self.run_script(OUR_CRASH)[0].returncode, 1)
+
+    def test_an_anr_of_the_launcher_fails(self):
+        self.assertEqual(self.run_script(OUR_ANR)[0].returncode, 1)
 
 
 if __name__ == "__main__":
