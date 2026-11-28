@@ -11,7 +11,7 @@ import argparse
 import datetime
 import subprocess
 import sys
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 MAX_RELEASES_PER_DAY = 99
 
@@ -26,16 +26,24 @@ def next_version(day):
     return f"{day:%Y.%m.%d}.{number}", f"{day:%y%m%d}{number:02d}"
 
 
+def berlin_today():
+    try:
+        return datetime.datetime.now(ZoneInfo("Europe/Berlin")).date()
+    except ZoneInfoNotFoundError:
+        # shortcut: Windows Python without tzdata has no Europe/Berlin; the local date is Berlin's on the owner's
+        # PC in Germany. Upgrade to the tzdata package (needs a ticket) if a build runs elsewhere without tzdata.
+        return datetime.date.today()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     version_command = commands.add_parser("next-version", help="print the next version name and code")
     version_command.add_argument("--date", type=datetime.date.fromisoformat,
-                                 default=datetime.datetime.now(ZoneInfo("Europe/Berlin")).date(),
                                  help="the day to number (default: today in Europe/Berlin; for tests)")
     arguments = parser.parse_args()
     if arguments.command == "next-version":
-        print(*next_version(arguments.date))
+        print(*next_version(arguments.date or berlin_today()))
 
 
 if __name__ == "__main__":
