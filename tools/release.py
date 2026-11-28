@@ -2,18 +2,39 @@
 """Release helper for the launcher: computes what a release needs, from git and the date.
 
     release.py next-version [--date YYYY-MM-DD]
+    release.py needs-tv < changed-paths
 
 next-version prints "<version name> <version code>", for example "2026.11.28.1 26112801": the name is
 YYYY.MM.DD.N (Europe/Berlin date, N the day's running number from the existing v* tags), the code YYMMDDNN.
 Exits 1 when N would pass 99. Run it inside the git repository.
+
+needs-tv reads changed paths, one per line, and prints "yes" when one is device code (key handling and the
+accessibility key services, device config, Live TV and channels, the launcher manifest), else "no".
 """
 import argparse
 import datetime
+import re
 import subprocess
 import sys
 from zoneinfo import ZoneInfo
 
 MAX_RELEASES_PER_DAY = 99
+
+# The one list of device code: a change here is checked on a real TV before merge.
+LAUNCHER_JAVA = "launcher/app/src/main/java/com/mhc_works/tvhome/"
+LAUNCHER_RES = "launcher/app/src/main/res/"
+DEVICE_PATH_PATTERNS = [re.compile(pattern) for pattern in (
+    re.escape(LAUNCHER_JAVA) + r"(\w*Key\w*|InternetKeys|VolumeKeys|RemoteKeys)\.java",  # key handling and key services
+    re.escape(LAUNCHER_RES) + r"xml/\w*_key_service\.xml",  # accessibility service declarations
+    re.escape(LAUNCHER_JAVA) + r"Config\.java",  # device profile
+    re.escape(LAUNCHER_RES) + r"values/config\.xml",
+    re.escape(LAUNCHER_JAVA) + r"(TvChannels|TvInputs|LiveTvBanner|InputNames)\.java",  # Live TV and channels
+    r"launcher/app/src/main/AndroidManifest\.xml",
+)]
+
+
+def needs_tv(paths):
+    return any(pattern.fullmatch(path) for path in paths for pattern in DEVICE_PATH_PATTERNS)
 
 
 def next_version(day):
@@ -33,9 +54,12 @@ def main():
     version_command.add_argument("--date", type=datetime.date.fromisoformat,
                                  default=datetime.datetime.now(ZoneInfo("Europe/Berlin")).date(),
                                  help="the day to number (default: today in Europe/Berlin; for tests)")
+    commands.add_parser("needs-tv", help="read changed paths on stdin, print yes or no")
     arguments = parser.parse_args()
     if arguments.command == "next-version":
         print(*next_version(arguments.date))
+    elif arguments.command == "needs-tv":
+        print("yes" if needs_tv(sys.stdin.read().split("\n")) else "no")
 
 
 if __name__ == "__main__":
