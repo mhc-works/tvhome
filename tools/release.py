@@ -51,7 +51,7 @@ def notes(until=None):
         ["gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "100", "--json", "title,mergedAt",
          *search], capture_output=True, text=True, check=True, timeout=60).stdout)
     # ISO timestamps in one format compare as text; the tag's own PR merged at or before the tag, so ">" drops it.
-    # `until` (the release's merge commit time) keeps out a PR merged after it: a later PR belongs to the next release.
+    # `until` (the release PR's merge time) keeps out a PR merged after it: a later PR belongs to the next release.
     until_utc = until and datetime.datetime.fromisoformat(until).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     titles = [pr["title"] for pr in sorted(pull_requests, key=lambda pr: pr["mergedAt"])
               if pr["mergedAt"] > since and (not until_utc or pr["mergedAt"] <= until_utc)]

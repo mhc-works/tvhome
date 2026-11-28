@@ -40,7 +40,8 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertRegex(job, r"(?m)^    concurrency:\n      group: release\n      cancel-in-progress: false")
 
     def test_the_notes_stop_at_the_merge_commit_time(self):
-        self.assertIn('release.py notes --until "$(git log -1 --format=%cI HEAD)"', WORKFLOW)
+        self.assertIn('release.py notes --until "$MERGED_AT"', WORKFLOW)
+        self.assertIn("MERGED_AT: ${{ github.event.pull_request.merged_at }}", WORKFLOW)
 
     def test_the_token_writes_contents_and_only_reads_pull_requests(self):
         block = re.search(r"^permissions:\n((?:[ ]+\S.*\n)+)", WORKFLOW, re.MULTILINE).group(1)

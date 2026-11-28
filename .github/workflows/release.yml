@@ -65,10 +65,12 @@ jobs:
       # Before the tag: the notes are the PRs since the previous tag.
       - name: What is new
         env:
+          # The release PR's own merge time: PRs merged while this run waited in the queue are not in this bundle.
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir whatsnew
-          python3 tools/release.py notes --until "$(git log -1 --format=%cI HEAD)" > whatsnew/whatsnew-de-DE
+          python3 tools/release.py notes --until "$MERGED_AT" > whatsnew/whatsnew-de-DE
       # Tag before the upload, so a failed upload never reuses a number.
       - name: Tag
         run: |
