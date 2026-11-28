@@ -19,6 +19,8 @@ on_emulator() {
 
 on_emulator install -r "$apkFilePath"
 on_emulator logcat -b all -c
+# shortcut: fixed sleeps (5 s after the start, 2 s after each dialog tap, 1 s per direction) wait for the screen to
+# settle; upgrade to polling uiautomator for the expected view if a slow runner makes the screenshots or taps flaky.
 on_emulator shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "$packageName/.MainActivity"
 sleep 5
 on_emulator exec-out screencap -p > "$screenshotDirectory/consent.png"
