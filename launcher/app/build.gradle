@@ -24,10 +24,25 @@ def releaseVersion = { ->
     def givenName = project.findProperty('tvhomeVersionName')
     def givenCode = project.findProperty('tvhomeVersionCode')
     if (givenName && givenCode) return [name: givenName, code: givenCode as int]
-    def tool = new File(rootProject.projectDir.parentFile, 'tools/release.py')
-    def next = ['python3', tool.path, 'next-version'].execute(null, rootProject.projectDir.parentFile).text.trim().split(' ')
-    if (next.length != 2) throw new GradleException("${tool.path} next-version printed no version; pass -PtvhomeVersionName and -PtvhomeVersionCode")
-    return [name: next[0] + '-local', code: next[1] as int]
+    def releaseToolFile = new File(rootProject.projectDir.parentFile, 'tools/release.py')
+    // Same interpreter as build-and-install.sh/.ps1: the tools venv (Linux or Windows layout), else python3 (CI).
+    def python = ['venv/bin/python', 'venv/Scripts/python.exe'].collect { new File(releaseToolFile.parentFile, it) }
+            .find { it.exists() }?.path ?: 'python3'
+    def hint = "pass -PtvhomeVersionName and -PtvhomeVersionCode"
+    def process
+    try {
+        process = [python, releaseToolFile.path, 'next-version'].execute(null, rootProject.projectDir.parentFile)
+    } catch (IOException missingInterpreter) {
+        throw new GradleException("${python} not found (${missingInterpreter.message}); ${hint}")
+    }
+    def standardOutput = new StringBuilder()
+    def standardError = new StringBuilder()
+    process.waitForProcessOutput(standardOutput, standardError)
+    def nextVersionParts = standardOutput.toString().trim().split(' ')
+    if (process.exitValue() != 0 || nextVersionParts.length != 2) {
+        throw new GradleException("${releaseToolFile.path} next-version failed (exit ${process.exitValue()}): ${standardError.toString().trim()}; ${hint}")
+    }
+    return [name: nextVersionParts[0] + '-local', code: nextVersionParts[1] as int]
 }()
 
 android {
