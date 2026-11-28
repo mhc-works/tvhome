@@ -28,6 +28,12 @@ class ReleaseSigningTest(unittest.TestCase):
         for name in NAMES:
             self.assertRegex(GRADLE, rf"['\"]{name}['\"]")
 
+    def test_gradle_holds_no_hard_coded_release_version(self):
+        self.assertNotRegex(GRADLE, r"\bversionCode\s*\(?\s*\d")
+        self.assertNotRegex(GRADLE, r"\bversionName\s*\(?\s*['\"]")
+        for name in ("tvhomeVersionName", "tvhomeVersionCode", "release.py"):
+            self.assertIn(name, GRADLE)
+
     def test_the_release_is_not_debug_signed(self):
         self.assertNotIn("signingConfigs.debug", GRADLE)
         self.assertIn("signingConfigs.release", GRADLE)

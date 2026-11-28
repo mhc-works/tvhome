@@ -16,6 +16,20 @@ def keyFiles = [
                      path: 'TVHOME_UPLOAD_KEYSTORE_PATH', password: 'TVHOME_UPLOAD_KEYSTORE_PASSWORD']]
 def missingFor = { Map k -> [k.path, k.password].findAll { !setting(it) } }
 
+// The version is computed, never typed. CI passes -PtvhomeVersionName and -PtvhomeVersionCode; a local build (ADB)
+// asks tools/release.py for the next one and marks the name "-local", so it installs over the last Play release.
+// shortcut: a local build takes the code of the next Play release of the same day, and then Play does not update
+// that TV until the following release; upgrade to a separate local range if that bites.
+def releaseVersion = { ->
+    def givenName = project.findProperty('tvhomeVersionName')
+    def givenCode = project.findProperty('tvhomeVersionCode')
+    if (givenName && givenCode) return [name: givenName, code: givenCode as int]
+    def tool = new File(rootProject.projectDir.parentFile, 'tools/release.py')
+    def next = ['python3', tool.path, 'next-version'].execute(null, rootProject.projectDir.parentFile).text.trim().split(' ')
+    if (next.length != 2) throw new GradleException("${tool.path} next-version printed no version; pass -PtvhomeVersionName and -PtvhomeVersionCode")
+    return [name: next[0] + '-local', code: next[1] as int]
+}()
+
 android {
     namespace 'com.mhc_works.tvhome'
     compileSdk 34
@@ -24,8 +38,8 @@ android {
         applicationId 'com.mhc_works.tvhome'
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName '2.7'
+        versionCode releaseVersion.code
+        versionName releaseVersion.name
         // English and German only: no text of another language ships, not even from a dependency.
         resourceConfigurations += ['en', 'de']
     }
