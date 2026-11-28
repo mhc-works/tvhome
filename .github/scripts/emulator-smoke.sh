@@ -16,6 +16,8 @@ on_emulator() {
 }
 
 on_emulator install -r "$apkFilePath"
+# Our launcher owns Home, as on the TVs; otherwise its first start asks to choose the default home (Grants.homeChosen).
+on_emulator shell cmd package set-home-activity "$packageName/.MainActivity"
 on_emulator logcat -b all -c
 on_emulator shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "$packageName/.MainActivity"
 sleep 5

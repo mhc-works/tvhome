@@ -105,6 +105,12 @@ class EmulatorSmokeScriptTest(unittest.TestCase):
         presses = [call.rsplit("_", 1)[1] for call in calls if call.startswith("shell input keyevent")]
         self.assertEqual(presses, ["RIGHT", "CENTER"] + [d for d in ("UP", "DOWN", "LEFT", "RIGHT") for _ in range(8)])
 
+    def test_the_launcher_is_made_home_before_it_starts(self):
+        calls = self.run_script(CLEAN_LOG)[1]
+        home = calls.index("shell cmd package set-home-activity com.mhc_works.tvhome/.MainActivity")
+        start = next(i for i, call in enumerate(calls) if call.startswith("shell am start"))
+        self.assertLess(home, start)
+
     def test_a_consent_still_open_after_decline_fails(self):
         result = self.run_script(CLEAN_LOG, screen_text="Before anything leaves this TV")[0]
         self.assertEqual(result.returncode, 1)
