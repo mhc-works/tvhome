@@ -17,6 +17,7 @@ import datetime
 import json
 import subprocess
 import sys
+import time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 # The owner's TVs are in Germany: the release date rolls over at Berlin midnight.
@@ -37,6 +38,27 @@ def next_version(day):
     return f"{day:%Y.%m.%d}.{number}", f"{day:%y%m%d}{number:02d}"
 
 
+GH_READ_ATTEMPTS = 3
+
+
+def utc_text(iso_time):
+    """An ISO time as UTC in the one format GitHub prints, so two of them compare as text."""
+    return datetime.datetime.fromisoformat(iso_time).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def merged_pull_requests(search):
+    """The merged PRs into main as gh lists them; a failed read is tried again, after 1 s and then 2 s."""
+    command = ["gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "100", "--json", "title,mergedAt",
+               *search]
+    for attempt in range(GH_READ_ATTEMPTS):
+        try:
+            return json.loads(subprocess.run(command, capture_output=True, text=True, check=True, timeout=60).stdout)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            if attempt == GH_READ_ATTEMPTS - 1:
+                raise
+            time.sleep(2 ** attempt)
+
+
 def notes(until=None):
     last_tag = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], capture_output=True,
                              text=True, timeout=30).stdout.strip()
@@ -45,14 +67,16 @@ def notes(until=None):
     if last_tag:
         tag_time = subprocess.run(["git", "log", "-1", "--format=%cI", last_tag], capture_output=True, text=True,
                                  check=True, timeout=30).stdout.strip()
-        since = datetime.datetime.fromisoformat(tag_time).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        since = utc_text(tag_time)
         search = ["--search", f"merged:>={since}"]
-    pull_requests = json.loads(subprocess.run(
-        ["gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "100", "--json", "title,mergedAt",
-         *search], capture_output=True, text=True, check=True, timeout=60).stdout)
+    # shortcut: a rerun after a failed upload finds the tag the failed run pushed, so its notes fall back to the
+    # default line; upgrade to skipping a tag on the checked-out commit if reruns become common.
+    # shortcut: --limit 100 drops the oldest PRs when more were merged since the last tag; the 500-character cut
+    # keeps far fewer anyway. Upgrade to paging if a release ever spans more than 100 PRs.
+    pull_requests = merged_pull_requests(search)
     # ISO timestamps in one format compare as text; the tag's own PR merged at or before the tag, so ">" drops it.
     # `until` (the release PR's merge time) keeps out a PR merged after it: a later PR belongs to the next release.
-    until_utc = until and datetime.datetime.fromisoformat(until).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    until_utc = until and utc_text(until)
     titles = [pr["title"] for pr in sorted(pull_requests, key=lambda pr: pr["mergedAt"])
               if pr["mergedAt"] > since and (not until_utc or pr["mergedAt"] <= until_utc)]
     text = ""

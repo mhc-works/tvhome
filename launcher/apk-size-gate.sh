@@ -6,7 +6,7 @@ set -euo pipefail
 MAX_APK_BYTES=655360
 apk="${1:-$(dirname "$0")/app/build/outputs/apk/release/app-release.apk}"
 size=$(stat -c %s "$apk" 2>/dev/null || stat -f %z "$apk")
-echo "launcher check: tests, lint and build passed; APK $size B of $MAX_APK_BYTES"
+echo "launcher check: APK $size B of $MAX_APK_BYTES"
 if [ "$size" -ge "$MAX_APK_BYTES" ]; then
     echo "launcher check: the APK is over the size gate" >&2
     exit 1

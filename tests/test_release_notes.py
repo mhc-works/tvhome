@@ -17,6 +17,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 FAKE_GH = """#!/usr/bin/env bash
 echo "$*" > "$FAKE_GH_DIR/gh-args"
+if [ -e "$FAKE_GH_DIR/gh-fails" ]; then
+    count=$(cat "$FAKE_GH_DIR/gh-fails")
+    if [ "$count" -gt 0 ]; then echo $((count - 1)) > "$FAKE_GH_DIR/gh-fails"; echo "HTTP 502" >&2; exit 1; fi
+fi
 cat "$FAKE_GH_DIR/gh-answer.json"
 """
 TAG_TIME = "2026-11-20T10:00:00+00:00"
@@ -48,6 +52,24 @@ class ReleaseNotesTest(unittest.TestCase):
     def notes(self, *arguments):
         return subprocess.run([sys.executable, str(ROOT / "tools" / "release.py"), "notes", *arguments], cwd=self.repo,
                               text=True, capture_output=True, timeout=60, env=self.env)
+
+    def gh_fails(self, times):
+        (self.fake_dir / "gh-fails").write_text(f"{times}\n")
+
+    def test_a_failed_gh_read_is_tried_again(self):
+        self.commit_and_tag("v2026.11.20.1")
+        self.merged(("Fix the clock", "2026-11-21T09:00:00Z"))
+        self.gh_fails(1)
+        result = self.notes()
+        self.assertEqual((result.returncode, result.stdout), (0, "Fix the clock\n"), result.stderr)
+
+    def test_three_failed_gh_reads_fail_the_notes(self):
+        self.commit_and_tag("v2026.11.20.1")
+        self.merged(("Fix the clock", "2026-11-21T09:00:00Z"))
+        self.gh_fails(3)
+        result = self.notes()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
 
     def test_titles_since_the_last_tag_oldest_first(self):
         self.commit_and_tag("v2026.11.20.1")
