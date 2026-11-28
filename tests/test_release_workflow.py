@@ -1,5 +1,5 @@
 """The release workflow (.github/workflows/release.yml) starts only for a merged PR with the `release` label, never
-overlaps itself, holds `contents: write` only, pins every action to a commit, calls the release tool and the size
+overlaps itself, holds `contents: write` and `pull-requests: read` only, pins every action to a commit, calls the release tool and the size
 gate instead of redoing them, and holds no secret value (only `secrets.` references).
 
 The file is read as text: no YAML parser is installed, and the checks are about words in the file.
@@ -34,9 +34,9 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_a_running_release_is_never_cancelled(self):
         self.assertRegex(WORKFLOW, r"concurrency:\s*\n\s*group: release\s*\n\s*cancel-in-progress: false")
 
-    def test_the_token_can_write_contents_and_nothing_else(self):
+    def test_the_token_writes_contents_and_only_reads_pull_requests(self):
         block = re.search(r"^permissions:\n((?:[ ]+\S.*\n)+)", WORKFLOW, re.MULTILINE).group(1)
-        self.assertEqual(block.split(), ["contents:", "write"])
+        self.assertEqual(block.split(), ["contents:", "write", "pull-requests:", "read"])
         self.assertEqual(len(re.findall(r"^\s*permissions:", WORKFLOW, re.MULTILINE)), 1)
 
     def test_the_tool_and_the_gate_are_called_not_reimplemented(self):

@@ -8,8 +8,10 @@ on:
     types: [closed]
     branches: [main]
 
+# Write for the tag; read the merged PRs' titles for the notes, nothing else.
 permissions:
   contents: write
+  pull-requests: read
 
 # One release at a time, and a running one is never cancelled: two releases must not take the same number.
 concurrency:
