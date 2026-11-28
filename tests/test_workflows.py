@@ -58,14 +58,16 @@ class WorkflowTest(unittest.TestCase):
 
 
 # A fake adb records every call, prints $FAKE_LOGCAT for "logcat -d", $FAKE_FRONT as the resumed activity and
-# $FAKE_SCREEN_TEXT as the text on screen after Decline;
+# for each UI dump the next line of $FAKE_SCREENS as the button on screen ("Recent apps", no dialog, once empty);
 # a fake sleep returns at once.
 FAKE_ADB = """#!/usr/bin/env bash
 echo "$*" >> "$FAKE_CALLS"
 case "$*" in
     "logcat -d"*) cat "$FAKE_LOGCAT" ;;
     "shell dumpsys activity activities") echo "  mResumedActivity: ActivityRecord{1 u0 $FAKE_FRONT t5}" ;;
-    "exec-out uiautomator dump"*) echo "<hierarchy><node text=\"$FAKE_SCREEN_TEXT\"/></hierarchy>" ;;
+    "exec-out uiautomator dump"*)
+        text=$(head -1 "$FAKE_SCREENS"); sed -i 1d "$FAKE_SCREENS"
+        printf '<hierarchy><node index="0" text="%s" class="android.widget.Button" bounds="[100,200][300,400]"/></hierarchy>\\n' "${text:-Recent apps}" ;;
 esac
 """
 OUR_LAUNCHER = "com.mhc_works.tvhome/.MainActivity"
@@ -82,7 +84,7 @@ OUR_ANR = "11-28 10:00:02.000  400  400 E ActivityManager: ANR in com.mhc_works.
 
 
 class EmulatorSmokeScriptTest(unittest.TestCase):
-    def run_script(self, log, front=OUR_LAUNCHER, screen_text="Recent apps"):
+    def run_script(self, log, front=OUR_LAUNCHER, screens=("Decline", "Don't ask again", "Don't ask again")):
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
         fake_bin = folder / "bin"
@@ -91,9 +93,10 @@ class EmulatorSmokeScriptTest(unittest.TestCase):
             (fake_bin / name).write_text(body)
             (fake_bin / name).chmod(0o755)
         (folder / "logcat").write_text(log)
+        (folder / "screens").write_text("".join(f"{screen}\n" for screen in screens))
         environment = dict(os.environ, PATH=f"{fake_bin}:{os.environ['PATH']}",
                            FAKE_CALLS=str(folder / "calls"), FAKE_LOGCAT=str(folder / "logcat"),
-                           FAKE_FRONT=front, FAKE_SCREEN_TEXT=screen_text)
+                           FAKE_FRONT=front, FAKE_SCREENS=str(folder / "screens"))
         result = subprocess.run(["bash", str(EMULATOR_SCRIPT), "app.apk", str(folder / "out")], env=environment,
                                 capture_output=True, text=True, timeout=60)
         self.assertTrue((folder / "out" / "logcat.txt").exists())
@@ -103,16 +106,15 @@ class EmulatorSmokeScriptTest(unittest.TestCase):
         result, calls = self.run_script(CLEAN_LOG)
         self.assertEqual(result.returncode, 0, result.stderr)
         presses = [call.rsplit("_", 1)[1] for call in calls if call.startswith("shell input keyevent")]
-        self.assertEqual(presses, ["RIGHT", "CENTER"] + [d for d in ("UP", "DOWN", "LEFT", "RIGHT") for _ in range(8)])
+        self.assertEqual(presses, [d for d in ("UP", "DOWN", "LEFT", "RIGHT") for _ in range(8)])
 
-    def test_the_launcher_is_made_home_before_it_starts(self):
-        calls = self.run_script(CLEAN_LOG)[1]
-        home = calls.index("shell cmd package set-home-activity com.mhc_works.tvhome/.MainActivity")
-        start = next(i for i, call in enumerate(calls) if call.startswith("shell am start"))
-        self.assertLess(home, start)
+    def test_each_first_start_dialog_is_answered_with_a_tap_on_its_button(self):
+        result, calls = self.run_script(CLEAN_LOG)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([call for call in calls if call.startswith("shell input tap")], ["shell input tap 200 300"] * 3)
 
-    def test_a_consent_still_open_after_decline_fails(self):
-        result = self.run_script(CLEAN_LOG, screen_text="Before anything leaves this TV")[0]
+    def test_a_dialog_that_never_goes_away_fails(self):
+        result = self.run_script(CLEAN_LOG, screens=["Decline"] * 20)[0]
         self.assertEqual(result.returncode, 1)
         self.assertIn("still open", result.stderr)
 

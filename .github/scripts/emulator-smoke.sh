@@ -5,8 +5,9 @@ set -euo pipefail
 apkFilePath="$1"
 screenshotDirectory="$2"
 packageName=com.mhc_works.tvhome
-# values/strings.xml online_consent_title; the emulator runs in English.
-consentTitle="Before anything leaves this TV"
+# The first start's dialogs, answered as a viewer who wants nothing sent and no hints: the online consent's Decline
+# (key_consent_decline) and each access hint's "Don't ask again" (start_hint_never). The emulator runs in English.
+dialogButtons="Decline|Don[^ ]*t ask again"
 mkdir -p "$screenshotDirectory"
 
 # adb can lose the emulator for a few seconds after a snapshot boot ("device not found"); wait for it before each call.
@@ -16,21 +17,29 @@ on_emulator() {
 }
 
 on_emulator install -r "$apkFilePath"
-# Our launcher owns Home, as on the TVs; otherwise its first start asks to choose the default home (Grants.homeChosen).
-on_emulator shell cmd package set-home-activity "$packageName/.MainActivity"
 on_emulator logcat -b all -c
 on_emulator shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "$packageName/.MainActivity"
 sleep 5
 on_emulator exec-out screencap -p > "$screenshotDirectory/consent.png"
 
-# A fresh install opens the online consent first, Agree focused, Decline to its right (KeyConsent.ask). Decline sends
-# nothing, and with the dialog gone the D-pad below moves through the home screen instead of two buttons.
-on_emulator shell input keyevent KEYCODE_DPAD_RIGHT
-on_emulator shell input keyevent KEYCODE_DPAD_CENTER
-sleep 2
-if on_emulator exec-out uiautomator dump /dev/tty | grep -q "$consentTitle"; then
+# Taps the first of the dialog buttons on screen; fails when none is shown. One UI dump per call.
+tap_dialog_button() {
+    local button bounds
+    button=$(on_emulator exec-out uiautomator dump /dev/tty | grep -oE "text=\"($dialogButtons)\"[^>]*bounds=\"[^\"]*\"" | head -1)
+    [ -n "$button" ] || return 1
+    bounds=$(grep -oE 'bounds="[^"]*"' <<<"$button" | grep -oE '[0-9]+' | tr '\n' ' ')
+    read -r left top right bottom <<<"$bounds"
+    on_emulator shell input tap $(( (left + right) / 2 )) $(( (top + bottom) / 2 ))
+    sleep 2
+}
+
+# With the dialogs gone the D-pad below moves through the home screen instead of dialog buttons.
+for _ in 1 2 3 4 5 6 7 8; do
+    tap_dialog_button || break
+done
+if tap_dialog_button; then
     on_emulator logcat -d -v threadtime > "$screenshotDirectory/logcat.txt"
-    echo "The online consent is still open after Decline; see consent.png and logcat.txt in the artifact." >&2
+    echo "A first-start dialog is still open after eight answers; see consent.png and logcat.txt in the artifact." >&2
     exit 1
 fi
 on_emulator exec-out screencap -p > "$screenshotDirectory/home.png"
