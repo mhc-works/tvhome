@@ -16,5 +16,5 @@ Rejected alternatives:
 Consequences:
 - The first upload must use the CalVer version scheme from the start: Play rejects a version code below the highest it knows.
 - A release needs the Play review of the internal track once (store listing, data safety, accessibility declaration); the texts are ready in `docs/release-signing.md` and `PRIVACY.md`.
-- A real-TV check stays for changes to device code only (PRs labelled `needs-tv`), since a launcher that starts on the emulator may still fail on a remote or a Live TV app.
+- A real-TV check stays for changes to device code only (PRs labelled `needs-tv`); this narrows ADR 0005's "launcher changes checked on a real TV", since a launcher that starts on the emulator may still fail on a remote or a Live TV app.
 - The repository secrets hold the upload key and the Play service account, never the app signing key.
