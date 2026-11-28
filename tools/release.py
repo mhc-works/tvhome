@@ -18,6 +18,9 @@ import subprocess
 import sys
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+# The owner's TVs are in Germany: the release date rolls over at Berlin midnight.
+RELEASE_TIME_ZONE = "Europe/Berlin"
+
 MAX_RELEASES_PER_DAY = 99
 
 # The one list of device code: a change here is checked on a real TV before merge.
@@ -49,7 +52,7 @@ def next_version(day):
 
 def berlin_today():
     try:
-        return datetime.datetime.now(ZoneInfo("Europe/Berlin")).date()
+        return datetime.datetime.now(ZoneInfo(RELEASE_TIME_ZONE)).date()
     except ZoneInfoNotFoundError:
         # shortcut: Windows Python without tzdata has no Europe/Berlin; the local date is Berlin's on the owner's
         # PC in Germany. Upgrade to the tzdata package (needs a ticket) if a build runs elsewhere without tzdata.
