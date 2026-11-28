@@ -26,7 +26,7 @@ Every tool takes the same switch: `--tv <name>` first on the command line, or `T
    ```
    `deploy.sh` also grants `READ_TV_LISTINGS` (Continue watching) and usage access (Recent apps) with `pm grant` and `appops set`, since the
    app never reaches the TV's ADB itself; notification access (Now playing) stays off on purpose.
-3. Push the TV's profile when the TV is set up or its profile changes, not after every install: it lives in the app's external files folder, which an install and a Play update keep. `deploy.sh` pushes it; for a plain reinstall skip it. `tools/theme.sh --tv <name>` pushes `tvs/<name>/config.json`
+3. Push the TV's profile when the TV is set up or its profile changes, not after every install: it lives in the app's external files folder, which an install and a Play update keep. `deploy.sh` pushes it unless you pass `--no-profile` (a plain reinstall). `tools/theme.sh --tv <name>` pushes `tvs/<name>/config.json`
    (the keys `tmdb_api_key` and `omdb_api_key` live there). It replaces the TV's config, so
    `$T 'cat /sdcard/Android/data/com.mhc_works.tvhome/files/config.json' | python3 -c "import json,sys;print(sorted(json.load(sys.stdin)))"` first shows which keys would go (never print the file: it holds the API keys).
    A profile that turns `live_tv_banner` on, or key services enabled over ADB, never showed the viewer the consent that names the banner, and the service reads no banner until it is agreed: ask the viewer to press Home and answer the hint there with "Agree" (or open the key services once through Launcher settings > Permissions). Never set the consent over ADB; only the viewer's "Agree" may.
