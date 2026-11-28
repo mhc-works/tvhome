@@ -45,8 +45,8 @@ class ReleaseNotesTest(unittest.TestCase):
         answer = [{"title": title, "mergedAt": merged_at} for title, merged_at in titles_and_times]
         (self.fake_dir / "gh-answer.json").write_text(json.dumps(answer))
 
-    def notes(self):
-        return subprocess.run([sys.executable, str(ROOT / "tools" / "release.py"), "notes"], cwd=self.repo,
+    def notes(self, *arguments):
+        return subprocess.run([sys.executable, str(ROOT / "tools" / "release.py"), "notes", *arguments], cwd=self.repo,
                               text=True, capture_output=True, timeout=60, env=self.env)
 
     def test_titles_since_the_last_tag_oldest_first(self):
@@ -70,6 +70,17 @@ class ReleaseNotesTest(unittest.TestCase):
         self.assertLessEqual(len(result.stdout), 500)
         self.assertEqual(result.stdout.splitlines(), [title for title, _ in titles[:5]])
         self.assertTrue(result.stdout.endswith("\n"))
+
+    def test_a_pr_merged_after_this_release_is_left_for_the_next_one(self):
+        self.commit_and_tag("v2026.11.20.1")
+        self.merged(("This release", "2026-11-21T10:00:00Z"), ("Merged later", "2026-11-21T10:00:01Z"))
+        self.assertEqual(self.notes("--until", "2026-11-21T11:00:00+01:00").stdout, "This release\n")   # 10:00:00Z
+
+    def test_a_first_title_over_500_characters_is_cut(self):
+        self.commit_and_tag("v2026.11.20.1")
+        self.merged(("y" * 600, "2026-11-21T10:00:00Z"), ("Second", "2026-11-21T10:00:01Z"))
+        result = self.notes()
+        self.assertEqual((result.returncode, result.stdout), (0, "y" * 499 + "\n"), result.stderr)
 
     def test_no_pr_since_the_last_tag_gives_a_default_line(self):
         self.commit_and_tag("v2026.11.20.1")

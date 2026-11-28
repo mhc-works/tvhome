@@ -13,16 +13,17 @@ permissions:
   contents: write
   pull-requests: read
 
-# One release at a time, and a running one is never cancelled: two releases must not take the same number.
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 # The organisation requires every action pinned to a commit; the tag is in the comment.
 jobs:
   release:
     name: Test, build, tag, upload
     if: github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'release')
+    # On the job, not the workflow: a workflow-level group would also count the runs of unlabelled closed PRs, and such
+    # a run could replace a pending release run, so a release would be lost.
+    # One release at a time, and a running one is never cancelled: two releases must not take the same number.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -67,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir whatsnew
-          python3 tools/release.py notes > whatsnew/whatsnew-de-DE
+          python3 tools/release.py notes --until "$(git log -1 --format=%cI HEAD)" > whatsnew/whatsnew-de-DE
       # Tag before the upload, so a failed upload never reuses a number.
       - name: Tag
         run: |

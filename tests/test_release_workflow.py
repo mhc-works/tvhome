@@ -34,6 +34,14 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_a_running_release_is_never_cancelled(self):
         self.assertRegex(WORKFLOW, r"concurrency:\s*\n\s*group: release\s*\n\s*cancel-in-progress: false")
 
+    def test_the_concurrency_group_is_on_the_job_not_the_workflow(self):
+        self.assertNotRegex(WORKFLOW, r"(?m)^concurrency:")
+        job = WORKFLOW[WORKFLOW.index("\njobs:"):]
+        self.assertRegex(job, r"(?m)^    concurrency:\n      group: release\n      cancel-in-progress: false")
+
+    def test_the_notes_stop_at_the_merge_commit_time(self):
+        self.assertIn('release.py notes --until "$(git log -1 --format=%cI HEAD)"', WORKFLOW)
+
     def test_the_token_writes_contents_and_only_reads_pull_requests(self):
         block = re.search(r"^permissions:\n((?:[ ]+\S.*\n)+)", WORKFLOW, re.MULTILINE).group(1)
         self.assertEqual(block.split(), ["contents:", "write", "pull-requests:", "read"])
