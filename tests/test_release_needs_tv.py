@@ -26,13 +26,16 @@ class NeedsTvTest(unittest.TestCase):
                      JAVA + "RemoteKeys.java", "launcher/app/src/main/res/xml/home_key_service.xml",
                      JAVA + "Config.java", "launcher/app/src/main/res/values/config.xml",
                      JAVA + "TvChannels.java", JAVA + "TvInputs.java", JAVA + "LiveTvBanner.java",
-                     "launcher/app/src/main/AndroidManifest.xml"):
+                     "launcher/app/src/main/AndroidManifest.xml", JAVA + "GamepadPassthrough.java",
+                     JAVA + "InputsRequestActivity.java", JAVA + "Grants.java", JAVA + "BootReceiver.java",
+                     JAVA + "CoocaaSources.java", JAVA + "WatchNext.java", "themes/default/config.json",
+                     "tvs/template.json"):
             with self.subTest(path=path):
                 self.assertEqual("yes", needs_tv(path))
 
     def test_other_paths_need_no_tv(self):
         self.assertEqual("no", needs_tv("README.md", "docs/adr/0005-mhc-tv-home-stands-alone.md", "tests/test_adb_closed.py",
-                                        JAVA + "Artwork.java", JAVA + "Scores.java"))
+                                        JAVA + "Artwork.java", JAVA + "Scores.java", JAVA + "BackRule.java", JAVA + "HomeNav.java"))
 
     def test_one_device_path_among_others_needs_a_tv(self):
         self.assertEqual("yes", needs_tv("README.md", JAVA + "VolumeKeys.java", "docs/TROUBLESHOOTING.md"))

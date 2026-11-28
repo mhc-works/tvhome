@@ -22,6 +22,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+        # bash -e -o pipefail: a failed `gh pr diff` fails the step instead of answering "no" and removing the label.
+        shell: bash
         run: |
           answer=$(gh pr diff "$PULL_REQUEST_NUMBER" --name-only | python3 tools/release.py needs-tv)
           if [ "$answer" = yes ]; then

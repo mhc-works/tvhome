@@ -27,15 +27,20 @@ MAX_RELEASES_PER_DAY = 99
 LAUNCHER_JAVA = "launcher/app/src/main/java/com/mhc_works/tvhome/"
 LAUNCHER_RES = "launcher/app/src/main/res/"
 DEVICE_PATH_PATTERNS = [re.compile(pattern) for pattern in (
-    re.escape(LAUNCHER_JAVA) + r"(\w*Key\w*|InternetKeys|VolumeKeys|RemoteKeys)\.java",  # key handling and key services
+    re.escape(LAUNCHER_JAVA) + r"\w*Key\w*\.java",  # key handling and key services (InternetKeys, VolumeKeys, RemoteKeys too)
+    re.escape(LAUNCHER_JAVA) + r"(GamepadPassthrough|InputsRequestActivity)\.java",  # key filtering, the Input button
     re.escape(LAUNCHER_RES) + r"xml/\w*_key_service\.xml",  # accessibility service declarations
     re.escape(LAUNCHER_JAVA) + r"Config\.java",  # device profile
     re.escape(LAUNCHER_RES) + r"values/config\.xml",
-    re.escape(LAUNCHER_JAVA) + r"(TvChannels|TvInputs|LiveTvBanner|InputNames)\.java",  # Live TV and channels
+    re.escape(LAUNCHER_JAVA) + r"(TvChannels|TvInputs|LiveTvBanner|InputNames|CoocaaSources|WatchNext)\.java",  # Live TV, channels, vendor sources
+    re.escape(LAUNCHER_JAVA) + r"(Grants|BootReceiver)\.java",  # what the TV has granted, the Home choice after an update
+    r"themes/[^/]+/config\.json|tvs/template\.json",  # device profiles that tools/theme.sh pushes
     r"launcher/app/src/main/AndroidManifest\.xml",
 )]
 
 
+# shortcut: `gh pr diff --name-only` lists only the new path of a rename, so moving a file out of a device path is not
+# flagged; upgrade to `gh api repos/.../pulls/N/files` and its previous_filename if that bites.
 def needs_tv(paths):
     return any(pattern.fullmatch(path) for path in paths for pattern in DEVICE_PATH_PATTERNS)
 

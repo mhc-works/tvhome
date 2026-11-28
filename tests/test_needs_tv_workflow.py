@@ -21,6 +21,9 @@ class NeedsTvWorkflowTest(unittest.TestCase):
         self.assertIn("--add-label needs-tv", WORKFLOW)
         self.assertIn("--remove-label needs-tv", WORKFLOW)
 
+    def test_a_failed_diff_fails_the_step(self):
+        self.assertIn("shell: bash\n", WORKFLOW)   # an explicit bash shell runs with -e -o pipefail
+
     def test_runs_on_the_three_pull_request_events(self):
         self.assertIn("types: [opened, synchronize, reopened]", WORKFLOW)
 
