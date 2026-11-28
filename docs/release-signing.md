@@ -75,5 +75,62 @@ up again: Android refuses an update signed with a different key.
 make a throwaway key under `launcher/app/build` (`launcher/throwaway-key.sh`, one keystore with both aliases), say so,
 and sign with it; a pair that is set is left alone. That
 build is not installable by design: `launcher/build-and-install.sh` never makes a throwaway key and stops at the
-missing settings. To sign CI builds with the real key later, store the four settings above as repository secrets and
-pass them to the build step.
+missing settings. CI signs a release bundle with the upload key only, from the repository secrets of
+[One-time Play Console setup](#one-time-play-console-setup); the app signing key never goes to CI.
+
+## One-time Play Console setup
+
+Do this once, by hand, in the order below; after it a release needs no hand (`docs/adr/0012-releases-reach-the-tvs-through-plays-internal-test-track.md` says why). Menu names are Google's; Google renames them now and then, so when one is missing, search the console's search box for the step's key word. Never paste a key, a password, an email address or a JSON file into an issue, a PR or a chat: the commands below read them from files.
+
+1. **Create the app.** [Play Console](https://play.google.com/console) > **Create app**. App name: `MHC TV-Home`. Default language: English (United States). App or game: **App**. Free or paid: **Free**. Contact email: the address of `PRIVACY.md`. Tick the declarations (Developer Program Policies, US export laws, Play App Signing terms) and **Create app**. Play takes the package name from the first bundle you upload: it must be `com.mhc_works.tvhome`, and it cannot be changed afterwards.
+2. **Add the Android TV form factor.** **Setup > Advanced settings > Form factors**, **Add Release Type**, **Android TV**, confirm. (Google moves this page now and then; if it is missing, search "form factors".) Play checks two things the launcher already has: a home banner (`android:banner`, 320 x 180 px) and an activity with the `LEANBACK_LAUNCHER` category. `leanback` is declared `required="false"`, which Play accepts for TV. Since 1 August 2026 Play also asks TV apps for 64-bit support and 16 KB page sizes: the launcher has no native code, so nothing is to do; read the pre-launch report if Play says otherwise.
+3. **Turn on Play App Signing with the existing app signing key.** **Protected with Play > Play Store protection > Manage Play app signing** (or **Test and release > Setup > App signing**). Accept the terms, choose to use the key you already have and **Download the PEPK tool**. Export the key; the tool asks for the passwords, type them there, not on the command line:
+   ```bash
+   java -jar pepk.jar --keystore=<folder>/app-signing.jks --alias=app-signing \
+     --output=<folder>/app-signing-for-play.zip --include-cert --rsa-aes-encryption \
+     --encryption-key-path=<folder>/play-encryption-public-key.pem
+   ```
+   The encryption key file is the one Play's page offers for download; use the file names and flags the page gives if they differ. Upload `app-signing-for-play.zip` where the page asks, then delete the zip. Play now signs what users get with the same key that is on the TVs, so a Play update installs over the installed launcher.
+4. **Register the upload key.** On the same page, in "Upload key certificate", register the certificate of `upload.jks` (the page names the format; export it with `keytool -export -rfc -keystore <folder>/upload.jks -alias upload -file <folder>/upload-certificate.pem`). If Play offers to make its own upload key, decline: CI signs with the `upload` alias made above.
+5. **Build the first bundle by hand with the CalVer version.** Fill the two upload settings (see "The four settings"), then from the repository root:
+   ```bash
+   read -r VERSION_NAME VERSION_CODE < <(python3 tools/release.py next-version)
+   (cd launcher && ./gradlew bundleRelease \
+     -PtvhomeVersionName="$VERSION_NAME" -PtvhomeVersionCode="$VERSION_CODE")
+   ```
+   The bundle is `launcher/app/build/outputs/bundle/release/app-release.aab`. Play rejects a version code below the highest it knows, so the first upload must come from this scheme. Right after the upload (step 7), tag the commit you built and push the tag, so CI's next number does not take the same one:
+   ```bash
+   git tag "v$VERSION_NAME" && git push origin "v$VERSION_NAME"
+   ```
+6. **Fill in the store listing minimum.** **Grow users > Store presence > Main store listing**. Short description (80 characters at most) and full description (a launcher for Android TV; no account, no ads), the app icon (512 x 512 px), a feature graphic (1024 x 500 px) and at least two TV screenshots (1920 x 1080 px; blur Wi-Fi names, people's names and cities). The internal test track needs only this minimum; the production listing is out of scope.
+7. **Upload the first bundle to the internal track.** **Test and release > Testing > Internal testing > Create new release**. Upload `app-release.aab`. Release name: the version name. Release notes: one line, for example `First release through Play.` **Next**, then **Save and publish** (the button may read "Start rollout to Internal testing").
+8. **Answer the content rating questionnaire.** **Monitor and improve > Policy and programs > App content**, **Content ratings**, **Start questionnaire**. Category: utility, productivity or other tool. Answer no to violence, sexual content, language, drugs, gambling and user-generated content. Save, then **Submit**.
+9. **Fill in the data safety form.** **App content > Data safety > Start**. The ready text, derived from `PRIVACY.md` (check each line against it before you submit):
+   - Does the app collect or share required user data types? **Yes.**
+   - Data shared: the title of the programme or the name of the channel in focus (closest type: **App activity > Other user-generated content**, or search history). It goes to TVmaze, TMDB, OMDb and the channel logo source, to fetch pictures, ratings and logos, only after the viewer agrees at first start, only for the item in focus and only while the feature is on. Purpose: **App functionality**. Not used for advertising, not for analytics, not sold. Nothing reaches the developer, who runs no server.
+   - Is all of the data encrypted in transit? **Yes** (HTTPS).
+   - Can users ask for their data to be deleted? Nothing is stored on a server of the developer; the viewer clears the app's data or uninstalls. Pick the form's closest option and say so in the free text.
+   - Installed apps, usage statistics, notifications and key presses are processed on the TV only and never transmitted: leave them unticked.
+   - Privacy policy URL: the address of `PRIVACY.md` on the repository's `main` branch (copy it from the browser).
+10. **Declare the accessibility services.** The launcher has two, `HomeKeyService` and `InputKeyService`. Both are off until the viewer turns them on in the TV's accessibility settings. Both only filter key events (`flagRequestFilterKeyEvents`, no accessibility event types). `InputKeyService` can also read the window content of the Live TV app (`canRetrieveWindowContent`), and does so only when the device profile sets `live_tv_banner` and the viewer agreed. Neither is built to help users with disabilities. Play asks for the declaration in **App content** (a declaration about the AccessibilityService API); if no entry shows, Play asks when it reviews the bundle. Ready text:
+    > MHC TV-Home is a launcher for Android TV. It declares two optional AccessibilityService classes. They are used only to receive remote-control key events (the Home, All-apps and Input buttons and buttons the viewer assigned) so that a button the TV's firmware sends to its own launcher opens this launcher, the TV's input picker or an app the viewer chose. They do not act on the screen, do not perform gestures and do not collect or transmit any data. One of them can, only if the viewer agreed in the app's own consent and a device profile turns it on, read the channel name shown by the TV's Live TV app, to list recently watched channels on the TV. That name stays on the device. The viewer turns each service on in the TV's Accessibility settings. Without the services the launcher works and the buttons keep the TV's own behaviour.
+
+    If Play asks for a video, record the launcher's "Remote buttons" settings page, the TV's Accessibility switch for the service and a button press.
+11. **Set up the testers.** **Test and release > Testing > Internal testing > Testers** tab > **Create email list**. List name: `TVs`. Add the Google account of each TV (the Philips TA5 and the PEAQ; type them in the console only), **Save changes**, then **Create**. Tick the list under Testers, enter a feedback email (the address of `PRIVACY.md`), copy the opt-in link and **Save changes**. Open the link on each TV's account (in a browser signed in with that account, or on the TV), choose **Become a tester**, then open the launcher's page in the TV's Play Store. The link works once the app is published to the internal track (step 7).
+12. **Make the CI service account.** In [Google Cloud Console](https://console.cloud.google.com): create a project (or take one), enable the **Google Play Android Developer API** (**APIs & Services > Library**), then **IAM & Admin > Service Accounts > Create service account**, name `play-release`, no roles. Open it, **Keys > Add key > Create new key > JSON**, save the file outside the repo (for example `<folder>/play-service-account.json`). In Play Console: **Users and permissions > Invite new users**, enter the service account's email, under "App permissions" add this app, grant **Release to testing tracks** (and the view permissions the upload action reads); **Invite user**.
+13. **Store the three repository secrets** (in a clone of the repository, `gh auth login` done; nothing is printed):
+
+    | Secret | Holds |
+    |---|---|
+    | `TVHOME_UPLOAD_KEYSTORE_BASE64` | `upload.jks`, base64 |
+    | `TVHOME_UPLOAD_KEYSTORE_PASSWORD` | the upload keystore's password (the same as the setting of that name) |
+    | `PLAY_SERVICE_ACCOUNT_JSON` | the service account's JSON key file |
+
+    ```bash
+    base64 -w0 <folder>/upload.jks | gh secret set TVHOME_UPLOAD_KEYSTORE_BASE64
+    gh secret set TVHOME_UPLOAD_KEYSTORE_PASSWORD        # prompts; type the password there
+    gh secret set PLAY_SERVICE_ACCOUNT_JSON < <folder>/play-service-account.json
+    ```
+
+    On macOS use `base64 -i <folder>/upload.jks | tr -d '\n'` instead of `base64 -w0`. Never store the app signing key here. Keep the service account's JSON off this computer with the keys once it is stored.
+14. **Done when** the first bundle shows under **Test and release > Testing > Internal testing** as available to internal testers, and each TV, on its tester account, shows the launcher's Play Store page with the version of step 5 (**Update** or **Open**). From then on a merged PR labelled `release` publishes the next version.

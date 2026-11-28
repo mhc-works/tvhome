@@ -46,7 +46,7 @@ Read `docs/TROUBLESHOOTING.md` first, and follow `.claude/skills/tv-deploy/SKILL
 | Check | How |
 |---|---|
 | The gate | Run `launcher/check.sh` and read its exit code (never pipe it): launcher tests, lint with zero errors, release build, APK size gate, then the Python tests. It skips the build when nothing under `launcher/` differs from `origin/main`. |
-| A real TV | A launcher change is tried on a real TV, not only the emulator: `tools/tv.py --screenshot shots/after.png DPAD_DOWN`, the D-pad from every edge (Up, Down, Left, Right). The PR names the TV, Android version and firmware. |
+| A real TV | Only a PR labelled `needs-tv` (it touches device code) is tried on a real TV before merge, not only the emulator; releases reach the TVs through Play (`docs/adr/0012-releases-reach-the-tvs-through-plays-internal-test-track.md`), and a TV's profile is pushed on setup or when it changes, not after every install. The check: `tools/tv.py --screenshot shots/after.png DPAD_DOWN`, the D-pad from every edge (Up, Down, Left, Right). The PR names the TV, Android version and firmware. |
 | Screenshots | A visual change has one from the TV; keep it in `shots/` and tell the owner to attach it, since an agent cannot upload it. Blur Wi-Fi names, people's names and cities. |
 | Performance | A performance claim shows `tools/bench.py` before and after (`docs/workflows/perf-ab.md`). |
 | Stray files | Nothing that nothing links to. |
