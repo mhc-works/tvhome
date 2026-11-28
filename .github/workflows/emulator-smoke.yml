@@ -9,15 +9,15 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: emulator-smoke-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   emulator-smoke:
     name: Android TV emulator smoke test
     # A `labeled` event for another label (needs-tv, say) must not cancel a running smoke test of the release PR.
     if: contains(github.event.pull_request.labels.*.name, 'release') && (github.event.action != 'labeled' || github.event.label.name == 'release')
+    # On the job, not the workflow: a skipped run (another label) then never joins the group and cancels nothing.
+    concurrency:
+      group: emulator-smoke-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

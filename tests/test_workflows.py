@@ -48,6 +48,11 @@ class WorkflowTest(unittest.TestCase):
             self.assertIn(event, text)
         self.assertIn("android-emulator-runner@", text)
 
+    def test_emulator_concurrency_sits_on_the_job(self):
+        text = EMULATOR_WORKFLOW.read_text()
+        self.assertNotRegex(text, r"(?m)^concurrency:")
+        self.assertRegex(text, r"(?m)^    concurrency:\n      group: emulator-smoke-")
+
     def test_emulator_job_calls_the_smoke_script(self):
         self.assertIn("emulator-smoke.sh", EMULATOR_WORKFLOW.read_text())
 
