@@ -80,7 +80,12 @@ class ReleaseNotesTest(unittest.TestCase):
 
     def test_the_release_pr_of_the_last_tag_is_not_repeated(self):
         self.commit_and_tag("v2026.11.20.1")
-        self.merged(("Already released", "2026-11-20T10:00:00Z"), ("New", "2026-11-20T10:00:01Z"))
+        tag_commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.repo, capture_output=True, text=True,
+                                    check=True, env=self.env).stdout.strip()
+        # GitHub's mergedAt is often a second or two after the merge commit's own time.
+        answer = [{"title": "Already released", "mergedAt": "2026-11-20T10:00:02Z", "mergeCommit": {"oid": tag_commit}},
+                  {"title": "New", "mergedAt": "2026-11-20T10:00:03Z", "mergeCommit": {"oid": "1" * 40}}]
+        (self.fake_dir / "gh-answer.json").write_text(json.dumps(answer))
         self.assertEqual(self.notes().stdout, "New\n")
 
     def test_over_500_characters_is_cut_at_a_line_end(self):

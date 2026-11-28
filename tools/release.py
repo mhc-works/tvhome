@@ -48,7 +48,7 @@ def utc_text(iso_time):
 
 def merged_pull_requests(search):
     """The merged PRs into main as gh lists them; a failed read is tried again, after 1 s and then 2 s."""
-    command = ["gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "100", "--json", "title,mergedAt",
+    command = ["gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "100", "--json", "title,mergedAt,mergeCommit",
                *search]
     for attempt in range(GH_READ_ATTEMPTS):
         try:
@@ -64,7 +64,10 @@ def notes(until=None):
                              text=True, timeout=30).stdout.strip()
     search = []
     since = ""
+    tag_commit = ""
     if last_tag:
+        tag_commit = subprocess.run(["git", "rev-list", "-n", "1", last_tag], capture_output=True, text=True,
+                                    check=True, timeout=30).stdout.strip()
         tag_time = subprocess.run(["git", "log", "-1", "--format=%cI", last_tag], capture_output=True, text=True,
                                  check=True, timeout=30).stdout.strip()
         since = utc_text(tag_time)
@@ -74,11 +77,13 @@ def notes(until=None):
     # shortcut: --limit 100 drops the oldest PRs when more were merged since the last tag; the 500-character cut
     # keeps far fewer anyway. Upgrade to paging if a release ever spans more than 100 PRs.
     pull_requests = merged_pull_requests(search)
-    # ISO timestamps in one format compare as text; the tag's own PR merged at or before the tag, so ">" drops it.
+    # ISO timestamps in one format compare as text. The tag sits on its release PR's merge commit, but GitHub records
+    # that PR as merged a second or two after the commit's time, so it is dropped by its merge commit, not by time.
     # `until` (the release PR's merge time) keeps out a PR merged after it: a later PR belongs to the next release.
     until_utc = until and utc_text(until)
     titles = [pr["title"] for pr in sorted(pull_requests, key=lambda pr: pr["mergedAt"])
-              if pr["mergedAt"] > since and (not until_utc or pr["mergedAt"] <= until_utc)]
+              if pr["mergedAt"] > since and (not until_utc or pr["mergedAt"] <= until_utc)
+              and (pr.get("mergeCommit") or {}).get("oid") != tag_commit]
     text = ""
     for title in titles or [DEFAULT_NOTE]:
         if len(text) + len(title) + 1 > MAX_NOTES_CHARACTERS:
