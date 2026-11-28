@@ -378,6 +378,7 @@ public class MainActivity extends Activity implements CardRow.Listener {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        if (true) throw new IllegalStateException("Deliberate start crash: proof for the emulator smoke test (#17); never merge.");
         // The root paints the background; the window's own black under it would be one more full-screen fill.
         getWindow().setBackgroundDrawable(null);
         density = getResources().getDisplayMetrics().density;
