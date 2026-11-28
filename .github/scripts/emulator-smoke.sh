@@ -5,6 +5,8 @@ set -euo pipefail
 apkFilePath="$1"
 screenshotDirectory="$2"
 packageName=com.mhc_works.tvhome
+# values/strings.xml online_consent_title; the emulator runs in English.
+consentTitle="Before anything leaves this TV"
 mkdir -p "$screenshotDirectory"
 
 # adb can lose the emulator for a few seconds after a snapshot boot ("device not found"); wait for it before each call.
@@ -17,6 +19,18 @@ on_emulator install -r "$apkFilePath"
 on_emulator logcat -b all -c
 on_emulator shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "$packageName/.MainActivity"
 sleep 5
+on_emulator exec-out screencap -p > "$screenshotDirectory/consent.png"
+
+# A fresh install opens the online consent first, Agree focused, Decline to its right (KeyConsent.ask). Decline sends
+# nothing, and with the dialog gone the D-pad below moves through the home screen instead of two buttons.
+on_emulator shell input keyevent KEYCODE_DPAD_RIGHT
+on_emulator shell input keyevent KEYCODE_DPAD_CENTER
+sleep 2
+if on_emulator exec-out uiautomator dump /dev/tty | grep -q "$consentTitle"; then
+    on_emulator logcat -d -v threadtime > "$screenshotDirectory/logcat.txt"
+    echo "The online consent is still open after Decline; see consent.png and logcat.txt in the artifact." >&2
+    exit 1
+fi
 on_emulator exec-out screencap -p > "$screenshotDirectory/home.png"
 
 # Eight presses reach the edge in that direction and then press against it, which is where focus bugs show.

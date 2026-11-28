@@ -57,13 +57,15 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("emulator-smoke.sh", EMULATOR_WORKFLOW.read_text())
 
 
-# A fake adb records every call, prints $FAKE_LOGCAT for "logcat -d" and $FAKE_FRONT as the resumed activity;
+# A fake adb records every call, prints $FAKE_LOGCAT for "logcat -d", $FAKE_FRONT as the resumed activity and
+# $FAKE_SCREEN_TEXT as the text on screen after Decline;
 # a fake sleep returns at once.
 FAKE_ADB = """#!/usr/bin/env bash
 echo "$*" >> "$FAKE_CALLS"
 case "$*" in
     "logcat -d"*) cat "$FAKE_LOGCAT" ;;
     "shell dumpsys activity activities") echo "  mResumedActivity: ActivityRecord{1 u0 $FAKE_FRONT t5}" ;;
+    "exec-out uiautomator dump"*) echo "<hierarchy><node text=\"$FAKE_SCREEN_TEXT\"/></hierarchy>" ;;
 esac
 """
 OUR_LAUNCHER = "com.mhc_works.tvhome/.MainActivity"
@@ -80,7 +82,7 @@ OUR_ANR = "11-28 10:00:02.000  400  400 E ActivityManager: ANR in com.mhc_works.
 
 
 class EmulatorSmokeScriptTest(unittest.TestCase):
-    def run_script(self, log, front=OUR_LAUNCHER):
+    def run_script(self, log, front=OUR_LAUNCHER, screen_text="Recent apps"):
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
         fake_bin = folder / "bin"
@@ -91,7 +93,7 @@ class EmulatorSmokeScriptTest(unittest.TestCase):
         (folder / "logcat").write_text(log)
         environment = dict(os.environ, PATH=f"{fake_bin}:{os.environ['PATH']}",
                            FAKE_CALLS=str(folder / "calls"), FAKE_LOGCAT=str(folder / "logcat"),
-                           FAKE_FRONT=front)
+                           FAKE_FRONT=front, FAKE_SCREEN_TEXT=screen_text)
         result = subprocess.run(["bash", str(EMULATOR_SCRIPT), "app.apk", str(folder / "out")], env=environment,
                                 capture_output=True, text=True, timeout=60)
         self.assertTrue((folder / "out" / "logcat.txt").exists())
@@ -101,7 +103,12 @@ class EmulatorSmokeScriptTest(unittest.TestCase):
         result, calls = self.run_script(CLEAN_LOG)
         self.assertEqual(result.returncode, 0, result.stderr)
         presses = [call.rsplit("_", 1)[1] for call in calls if call.startswith("shell input keyevent")]
-        self.assertEqual(presses, [d for d in ("UP", "DOWN", "LEFT", "RIGHT") for _ in range(8)])
+        self.assertEqual(presses, ["RIGHT", "CENTER"] + [d for d in ("UP", "DOWN", "LEFT", "RIGHT") for _ in range(8)])
+
+    def test_a_consent_still_open_after_decline_fails(self):
+        result = self.run_script(CLEAN_LOG, screen_text="Before anything leaves this TV")[0]
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("still open", result.stderr)
 
     def test_another_app_in_front_at_the_end_fails(self):
         self.assertEqual(self.run_script(CLEAN_LOG, front="com.google.android.tvlauncher/.MainActivity")[0].returncode, 1)
