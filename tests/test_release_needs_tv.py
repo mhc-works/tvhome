@@ -29,13 +29,14 @@ class NeedsTvTest(unittest.TestCase):
                      "launcher/app/src/main/AndroidManifest.xml", JAVA + "GamepadPassthrough.java",
                      JAVA + "InputsRequestActivity.java", JAVA + "Grants.java", JAVA + "BootReceiver.java",
                      JAVA + "CoocaaSources.java", JAVA + "WatchNext.java", "themes/default/config.json",
-                     "tvs/template.json"):
+                     "tvs/template.json", "examples/peaq-ai-pont-de/config.json"):
             with self.subTest(path=path):
                 self.assertEqual("yes", needs_tv(path))
 
     def test_other_paths_need_no_tv(self):
         self.assertEqual("no", needs_tv("README.md", "docs/adr/0005-mhc-tv-home-stands-alone.md", "tests/test_adb_closed.py",
-                                        JAVA + "Artwork.java", JAVA + "Scores.java", JAVA + "BackRule.java", JAVA + "HomeNav.java"))
+                                        JAVA + "Artwork.java", JAVA + "Scores.java", JAVA + "BackRule.java", JAVA + "HomeNav.java",
+                                        "examples/peaq-ai-pont-de/channels.txt", "examples/philips-ta5/debloat.txt"))
 
     def test_one_device_path_among_others_needs_a_tv(self):
         self.assertEqual("yes", needs_tv("README.md", JAVA + "VolumeKeys.java", "docs/TROUBLESHOOTING.md"))

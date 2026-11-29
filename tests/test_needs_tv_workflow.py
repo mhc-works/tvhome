@@ -27,6 +27,11 @@ class NeedsTvWorkflowTest(unittest.TestCase):
     def test_runs_on_the_three_pull_request_events(self):
         self.assertIn("types: [opened, synchronize, reopened]", WORKFLOW)
 
+    def test_a_newer_push_cancels_the_older_run_of_the_same_pr(self):
+        self.assertRegex(WORKFLOW, r"(?m)^    concurrency:\n      group: needs-tv-\$\{\{ github\.event\.pull_request\.number \}\}\n"
+                                   r"      cancel-in-progress: true\n")
+        self.assertNotRegex(WORKFLOW, r"(?m)^concurrency:")
+
     def test_skips_pull_requests_from_forks(self):
         self.assertIn("if: github.event.pull_request.head.repo.full_name == github.repository", WORKFLOW)
 
