@@ -54,6 +54,35 @@ class NextVersionTest(unittest.TestCase):
         self.tag("v2026.11.27.5", "v2026.11.28.rc", "release-1")
         self.assertEqual(self.next_version().stdout, "2026.11.28.1 26112801\n")
 
+    def commit(self):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty",
+                        "-m", "next"], cwd=self.repo, check=True, env=self.env)
+
+    def test_a_release_after_the_newest_tag_is_allowed(self):
+        self.tag("v2026.11.28.1")
+        self.commit()
+        self.assertEqual(self.run_tool("--date", "2026-11-28", "--release").stdout, "2026.11.28.2 26112802\n")
+
+    def test_a_rerun_on_the_tagged_commit_is_allowed(self):
+        self.tag("v2026.11.28.1")
+        self.assertEqual(self.run_tool("--date", "2026-11-28", "--release").returncode, 0)
+
+    def test_a_stale_rerun_behind_a_newer_release_fails(self):
+        subprocess.run(["git", "checkout", "-q", "-b", "newer"], cwd=self.repo, check=True, env=self.env)
+        self.commit()
+        self.tag("v2026.11.28.1")
+        subprocess.run(["git", "checkout", "-q", "-"], cwd=self.repo, check=True, env=self.env)
+        result = self.run_tool("--date", "2026-11-28", "--release")
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("newer release", result.stderr)
+
+    def test_without_release_a_stale_checkout_still_numbers(self):
+        subprocess.run(["git", "checkout", "-q", "-b", "newer"], cwd=self.repo, check=True, env=self.env)
+        self.commit()
+        self.tag("v2026.11.28.1")
+        subprocess.run(["git", "checkout", "-q", "-"], cwd=self.repo, check=True, env=self.env)
+        self.assertEqual(self.run_tool("--date", "2026-11-28").returncode, 0)
+
     def test_above_99_fails(self):
         self.tag("v2026.11.28.99")
         result = self.next_version()

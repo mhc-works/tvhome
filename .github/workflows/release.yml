@@ -17,7 +17,12 @@ permissions:
 jobs:
   release:
     name: Test, build, tag, upload
-    if: github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'release')
+    # Same-repo PRs only: a fork PR's run gets no secrets and a read-only token, so it could not sign, tag or upload.
+    # shortcut: a merged fork PR is released by the next same-repo PR labelled `release`; upgrade to a post-merge
+    # trigger on main only if outside contributions become common (never pull_request_target with fork code).
+    if: >-
+      github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'release')
+      && github.event.pull_request.head.repo.full_name == github.repository
     # On the job, not the workflow: a workflow-level group would also count the runs of unlabelled closed PRs, and such
     # a run could replace a pending release run, so a release would be lost.
     # One release at a time, and a running one is never cancelled: two releases must not take the same number.
@@ -43,7 +48,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Next version
         run: |
-          read -r version_name version_code < <(python3 tools/release.py next-version)
+          read -r version_name version_code < <(python3 tools/release.py next-version --release)
           echo "VERSION_NAME=$version_name" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$version_code" >> "$GITHUB_ENV"
       - name: Upload key

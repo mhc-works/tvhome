@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Release helper for the launcher: computes what a release needs, from git and the date.
 
-    release.py next-version [--date YYYY-MM-DD]
+    release.py next-version [--date YYYY-MM-DD] [--release]
     release.py notes [--until ISO_TIME]
     release.py needs-tv < changed-paths
 
 next-version prints "<version name> <version code>", for example "2026.11.28.1 26112801": the name is
 YYYY.MM.DD.N (Europe/Berlin date, N the day's running number from the existing v* tags), the code YYMMDDNN.
-Exits 1 when N would pass 99. Run it inside the git repository.
+Exits 1 when N would pass 99. Run it inside the git repository. With --release (the release workflow) it also exits 1
+when the newest v* tag is not in HEAD's history: a rerun of an older release after a newer one would ship older code
+under a higher version code. A rerun on the commit that was already tagged is allowed.
 
 notes prints the "what's new" text: the titles of the PRs merged into main since the last v* tag (read through
 `gh`, so it needs GH_TOKEN or a login), oldest first (with --until, only those merged at or before that time), one per line, cut at a line end to 500 characters (Play's limit).
@@ -62,6 +64,15 @@ def next_version(day):
     if number > MAX_RELEASES_PER_DAY:
         sys.exit(f"release.py: {day:%Y-%m-%d} already has {MAX_RELEASES_PER_DAY} releases; wait for tomorrow")
     return f"{day:%Y.%m.%d}.{number}", f"{day:%y%m%d}{number:02d}"
+
+
+def newest_release_tag_is_in_head():
+    """True when there is no v* tag yet, or the newest one (by version) is HEAD or one of its ancestors."""
+    newest = subprocess.run(["git", "tag", "--list", "v*", "--sort=-v:refname"], capture_output=True, text=True,
+                            check=True, timeout=30).stdout.split()
+    if not newest:
+        return True
+    return subprocess.run(["git", "merge-base", "--is-ancestor", newest[0], "HEAD"], timeout=30).returncode == 0
 
 
 GH_READ_ATTEMPTS = 3
@@ -133,11 +144,15 @@ def main():
     version_command = commands.add_parser("next-version", help="print the next version name and code")
     version_command.add_argument("--date", type=datetime.date.fromisoformat,
                                  help="the day to number (default: today in Europe/Berlin; for tests)")
+    version_command.add_argument("--release", action="store_true",
+                                 help="refuse when the newest v* tag is not in HEAD's history (stale rerun)")
     notes_command = commands.add_parser("notes", help="print the what's new text from the PRs merged since the last tag")
     notes_command.add_argument("--until", help="ISO time: leave out PRs merged after it (the release's merge commit time)")
     commands.add_parser("needs-tv", help="read changed paths on stdin, print yes or no")
     arguments = parser.parse_args()
     if arguments.command == "next-version":
+        if arguments.release and not newest_release_tag_is_in_head():
+            sys.exit("release.py: a newer release is already tagged after this commit; merge again instead of rerunning")
         print(*next_version(arguments.date or berlin_today()))
     elif arguments.command == "notes":
         print(notes(arguments.until), end="")

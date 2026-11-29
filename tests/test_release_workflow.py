@@ -26,9 +26,10 @@ class ReleaseWorkflowTest(unittest.TestCase):
 
     def test_starts_only_for_a_merged_pr_with_the_release_label(self):
         self.assertRegex(WORKFLOW, r"pull_request:\s*\n\s*types: \[closed\]\s*\n\s*branches: \[main\]")
-        condition = re.search(r"^\s*if: (.+)$", WORKFLOW, re.MULTILINE).group(1)
+        condition = re.search(r"^    if: >-\n((?:      .+\n)+)", WORKFLOW, re.MULTILINE).group(1)
         self.assertIn("github.event.pull_request.merged == true", condition)
         self.assertIn("contains(github.event.pull_request.labels.*.name, 'release')", condition)
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", condition)
         self.assertNotIn("push:", WORKFLOW)
 
     def test_a_running_release_is_never_cancelled(self):
@@ -49,7 +50,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertEqual(len(re.findall(r"^\s*permissions:", WORKFLOW, re.MULTILINE)), 1)
 
     def test_the_tool_and_the_gate_are_called_not_reimplemented(self):
-        self.assertIn("tools/release.py next-version", WORKFLOW)
+        self.assertIn("tools/release.py next-version --release", WORKFLOW)
         self.assertIn("tools/release.py notes", WORKFLOW)
         self.assertIn("launcher/apk-size-gate.sh", WORKFLOW)
         self.assertNotIn("655360", WORKFLOW)
