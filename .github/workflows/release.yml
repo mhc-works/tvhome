@@ -31,6 +31,8 @@ jobs:
     concurrency:
       group: release
       cancel-in-progress: false
+    # A hung step would hold the release group and block every later release.
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -48,7 +50,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Next version
         run: |
-          read -r version_name version_code < <(python3 tools/release.py next-version --release)
+          # Captured first, so a failing tool fails the step with its own exit code.
+          version=$(python3 tools/release.py next-version --release)
+          read -r version_name version_code <<< "$version"
           echo "VERSION_NAME=$version_name" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$version_code" >> "$GITHUB_ENV"
       - name: Upload key

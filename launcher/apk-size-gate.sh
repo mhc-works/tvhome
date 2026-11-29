@@ -4,10 +4,10 @@
 # Usage: launcher/apk-size-gate.sh [apk]   (default: the release APK under launcher/app/build)
 set -euo pipefail
 MAX_APK_BYTES=655360
-apk="${1:-$(dirname "$0")/app/build/outputs/apk/release/app-release.apk}"
-size=$(stat -c %s "$apk" 2>/dev/null || stat -f %z "$apk")
-echo "launcher check: APK $size B of $MAX_APK_BYTES"
-if [ "$size" -ge "$MAX_APK_BYTES" ]; then
+apk_file_path="${1:-$(dirname "$0")/app/build/outputs/apk/release/app-release.apk}"
+apk_size_bytes=$(stat -c %s "$apk_file_path" 2>/dev/null || stat -f %z "$apk_file_path")
+echo "launcher check: APK $apk_size_bytes B of $MAX_APK_BYTES"
+if [ "$apk_size_bytes" -ge "$MAX_APK_BYTES" ]; then
     echo "launcher check: the APK is over the size gate" >&2
     exit 1
 fi

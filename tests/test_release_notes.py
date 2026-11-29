@@ -56,6 +56,14 @@ class ReleaseNotesTest(unittest.TestCase):
     def gh_fails(self, times):
         (self.fake_dir / "gh-fails").write_text(f"{times}\n")
 
+    def test_a_failing_git_stops_instead_of_listing_every_pr(self):
+        shutil.rmtree(self.repo / ".git")
+        self.env["GIT_CEILING_DIRECTORIES"] = str(self.repo.parent)
+        self.merged(("Old change", "2020-01-01T00:00:00Z"))
+        result = self.notes()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("Old change", result.stdout)
+
     def test_a_failed_gh_read_is_tried_again(self):
         self.commit_and_tag("v2026.11.20.1")
         self.merged(("Fix the clock", "2026-11-21T09:00:00Z"))

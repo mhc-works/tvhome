@@ -68,11 +68,12 @@ def next_version(day):
 
 def newest_release_tag_is_in_head():
     """True when there is no v* tag yet, or the newest one (by version) is HEAD or one of its ancestors."""
-    newest = subprocess.run(["git", "tag", "--list", "v*", "--sort=-v:refname"], capture_output=True, text=True,
-                            check=True, timeout=30).stdout.split()
-    if not newest:
+    release_tags_newest_first = subprocess.run(["git", "tag", "--list", "v*", "--sort=-v:refname"], capture_output=True,
+                                               text=True, check=True, timeout=30).stdout.split()
+    if not release_tags_newest_first:
         return True
-    return subprocess.run(["git", "merge-base", "--is-ancestor", newest[0], "HEAD"], timeout=30).returncode == 0
+    return subprocess.run(["git", "merge-base", "--is-ancestor", release_tags_newest_first[0], "HEAD"],
+                          timeout=30).returncode == 0
 
 
 GH_READ_ATTEMPTS = 3
@@ -83,10 +84,10 @@ def utc_text(iso_time):
     return datetime.datetime.fromisoformat(iso_time).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def merged_pull_requests(search):
+def merged_pull_requests(gh_search_arguments):
     """The merged PRs into main as gh lists them; a failed read is tried again, after 1 s and then 2 s."""
     command = ["gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "100", "--json", "title,mergedAt,mergeCommit",
-               *search]
+               *gh_search_arguments]
     for attempt in range(GH_READ_ATTEMPTS):
         try:
             return json.loads(subprocess.run(command, capture_output=True, text=True, check=True, timeout=60).stdout)
@@ -97,9 +98,14 @@ def merged_pull_requests(search):
 
 
 def notes(until=None):
-    last_tag = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], capture_output=True,
-                             text=True, timeout=30).stdout.strip()
-    search = []
+    described = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], capture_output=True,
+                               text=True, timeout=30)
+    last_tag = described.stdout.strip()
+    # describe also fails when there is no v* tag yet; any other failure must not list every PR ever merged.
+    if described.returncode != 0 and subprocess.run(["git", "tag", "--list", "v*"], capture_output=True, text=True,
+                                                    check=True, timeout=30).stdout.strip():
+        sys.exit(f"release.py: git describe failed: {described.stderr.strip()}")
+    gh_search_arguments = []
     since = ""
     tag_commit = ""
     if last_tag:
@@ -108,12 +114,12 @@ def notes(until=None):
         tag_time = subprocess.run(["git", "log", "-1", "--format=%cI", last_tag], capture_output=True, text=True,
                                  check=True, timeout=30).stdout.strip()
         since = utc_text(tag_time)
-        search = ["--search", f"merged:>={since}"]
+        gh_search_arguments = ["--search", f"merged:>={since}"]
     # shortcut: a rerun after a failed upload finds the tag the failed run pushed, so its notes fall back to the
     # default line; upgrade to skipping a tag on the checked-out commit if reruns become common.
     # shortcut: --limit 100 drops the oldest PRs when more were merged since the last tag; the 500-character cut
     # keeps far fewer anyway. Upgrade to paging if a release ever spans more than 100 PRs.
-    pull_requests = merged_pull_requests(search)
+    pull_requests = merged_pull_requests(gh_search_arguments)
     # ISO timestamps in one format compare as text. The tag sits on its release PR's merge commit, but GitHub records
     # that PR as merged a second or two after the commit's time, so it is dropped by its merge commit, not by time.
     # `until` (the release PR's merge time) keeps out a PR merged after it: a later PR belongs to the next release.
