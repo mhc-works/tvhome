@@ -16,7 +16,7 @@ Then address the TV by name instead of by IP:
 
 ```
 launcher/build-and-install.sh --tv living-room   # install a build on that TV
-.claude/skills/tv-deploy/deploy.sh --tv living-room   # the same plus grants, the profile below and a check
+.claude/skills/tv-deploy/deploy.sh --tv living-room   # the same plus grants, the profile below (not with --no-profile) and a check
 tools/theme.sh --tv living-room                # push the file to that TV
 tools/theme.sh --tv living-room --reset        # take the profile off that TV again
 tools/disable.sh --tv living-room examples/<tv>/debloat.txt   # restore.sh, check.py, privacy.py, channels.py,
