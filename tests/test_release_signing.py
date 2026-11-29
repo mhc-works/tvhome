@@ -1,7 +1,7 @@
 """The release is signed with the owner's own key, and the tree names the settings but holds no value.
 
-The Gradle file reads four settings by name, two per key file (the APK is signed with the app signing key, the bundle
-with the upload key; environment or the ignored launcher/local.properties) and aborts
+The Gradle file reads four settings by name, two per key file (environment or the ignored launcher/local.properties;
+a run that builds the bundle signs with the upload key, a run without it signs the APK with the app signing key) and aborts
 a release build that lacks one; the install script cannot install a build the gate signed with its throwaway key;
 the guide for creating the keys is linked from the README.
 
@@ -15,6 +15,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# shortcut: the Gradle checks below read build.gradle as text and break on a harmless reformat; upgrade to running
+# Gradle on a small test project when a signing bug slips past them.
 GRADLE = (ROOT / "launcher" / "app" / "build.gradle").read_text()
 NAMES = ["TVHOME_APP_SIGNING_KEYSTORE_PATH", "TVHOME_APP_SIGNING_KEYSTORE_PASSWORD",
          "TVHOME_UPLOAD_KEYSTORE_PATH", "TVHOME_UPLOAD_KEYSTORE_PASSWORD"]
@@ -95,7 +97,7 @@ class ReleaseSigningTest(unittest.TestCase):
         self.assertIn("def releaseKey = bundleRequested ? keyFiles.upload : keyFiles.appSigning", GRADLE)
         self.assertIn("taskNames.any { it.toLowerCase().contains('bundle') }", GRADLE)
         signing = GRADLE[GRADLE.index("signingConfigs {"):GRADLE.index("buildTypes")]
-        self.assertIn("def k = releaseKey", signing)
+        self.assertIn("keyAlias releaseKey.alias", signing)
         for repack in ("ant.zip", "-signedjar", "Files.move"):
             self.assertNotIn(repack, GRADLE)
 
