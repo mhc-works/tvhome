@@ -1,0 +1,33 @@
+name: needs-tv label
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# The organisation requires every action pinned to a commit; the tag is in the comment.
+jobs:
+  label:
+    name: Label PRs that touch device code
+    # Fork PRs get a read-only token and could not set the label.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Set or remove needs-tv
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+        # bash -e -o pipefail: a failed `gh pr diff` fails the step instead of answering "no" and removing the label.
+        shell: bash
+        run: |
+          answer=$(gh pr diff "$PULL_REQUEST_NUMBER" --name-only | python3 tools/release.py needs-tv)
+          if [ "$answer" = yes ]; then
+            gh pr edit "$PULL_REQUEST_NUMBER" --add-label needs-tv
+          else
+            gh pr edit "$PULL_REQUEST_NUMBER" --remove-label needs-tv
+          fi
