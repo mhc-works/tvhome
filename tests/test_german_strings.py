@@ -64,6 +64,11 @@ class GermanStrings(unittest.TestCase):
         bad = sorted(name for name, found in german.items() if name in default and found != default[name])
         self.assertEqual(bad, [], "these German texts differ from the English one in their %s/%d placeholders")
 
+    def test_an_input_is_an_eingang_not_a_quelle(self):
+        # GLOSSARY.md: Eingang, avoid Quelle. Issue 7: the Inputs icon read "Quellen" while Settings said "Eingänge".
+        german = strings(RES / "values-de/strings.xml")
+        self.assertEqual(sorted(name for name, text in german.items() if "Quelle" in text), [])
+
     def test_placeholders_reads_plurals_and_skips_a_literal_percent(self):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:

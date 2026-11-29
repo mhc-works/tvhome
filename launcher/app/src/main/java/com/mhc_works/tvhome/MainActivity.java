@@ -670,7 +670,6 @@ public class MainActivity extends Activity implements CardRow.Listener {
             open(systemIntent(Settings.ACTION_WIFI_SETTINGS));
             return true;
         });
-        btnWifi.setOnFocusChangeListener((v, focused) -> applyWifiLabel());
         // The gear opens the quick settings side panel, as on Google TV; hold OK keeps the menu.
         btnSettings.setOnClickListener(v -> open(new Intent(this, QuickSettingsActivity.class)));
         btnSettings.setOnLongClickListener(v -> {
@@ -695,7 +694,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
             }
         };
         for (View v : headerViews()) v.setOnKeyListener(headerKeys);
-        for (View v : new View[]{btnInputs, findViewById(R.id.btnBell), btnSettings}) {
+        findViewById(R.id.header).addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> placeHeaderLabel());
+        for (View v : new View[]{btnInputs, btnWifi, findViewById(R.id.btnBell), btnSettings}) {
             View.OnFocusChangeListener before = v.getOnFocusChangeListener();
             v.setOnFocusChangeListener((view, focused) -> {
                 if (before != null) before.onFocusChange(view, focused);
@@ -713,17 +713,31 @@ public class MainActivity extends Activity implements CardRow.Listener {
             return;
         }
         label.setTag(icon);
-        label.setText(icon.getContentDescription());
+        // The bell's spoken description carries the count for TalkBack; on screen the badge already shows it.
+        label.setText(icon == btnWifi ? wifiLabel()
+                : icon.getId() == R.id.btnBell ? getString(R.string.notifications) : icon.getContentDescription());
+        placeHeaderLabel();
+        label.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * Centres the label under the icon it names. Also runs on every header layout: a pill that changes width moves
+     * the icons beside it after focus has moved, and a label placed only on focus kept the old spot (issue 7).
+     */
+    private void placeHeaderLabel() {
+        TextView label = findViewById(R.id.headerLabel);
+        if (!(label.getTag() instanceof View)) return;
+        View icon = (View) label.getTag();
         label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         int[] at = new int[2];
         icon.getLocationInWindow(at);
         int screen = findViewById(R.id.root).getWidth();
         int left = HeaderLabel.left(at[0] + icon.getWidth() / 2, label.getMeasuredWidth(), screen, (int) (24 * density));
         android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) label.getLayoutParams();
+        if (lp.leftMargin == left && lp.gravity == (android.view.Gravity.TOP | android.view.Gravity.LEFT)) return;
         lp.gravity = android.view.Gravity.TOP | android.view.Gravity.LEFT;
         lp.leftMargin = left;
         label.requestLayout();
-        label.setVisibility(View.VISIBLE);
     }
 
     private View[] headerViews() {
@@ -2322,25 +2336,20 @@ public class MainActivity extends Activity implements CardRow.Listener {
         }
     }
 
+    /** The network's name under its icon; with a VPN app configured and its VPN down, "VPN off" in red after it. */
+    private CharSequence wifiLabel() {
+        if (!vpnDown) return wifiText;
+        SpannableString label = new SpannableString(wifiText + " " + getString(R.string.vpn_off));
+        label.setSpan(new VpnBadge(null, density), wifiText.length() + 1, label.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return label;
+    }
+
     /** Icon (strength, LAN or Wi-Fi off) at the start, the VPN key at the end while connected. */
     private void applyWifiLabel() {
         if (netStatus == null) return;
-        boolean focused = btnWifi.isFocused();
-        CharSequence shown = "";
-        if (focused) {
-            shown = wifiText;
-            if (vpnDown) {
-                String badge = getString(R.string.vpn_off);
-                SpannableString label = new SpannableString(shown + " " + badge);
-                label.setSpan(new VpnBadge(null, density), shown.length() + 1, label.length(),
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                shown = label;
-            }
-        }
-        boolean wide = shown.length() > 0;
-        btnWifi.setCompoundDrawablePadding(wide ? (int) (8 * density) : 0);
-        btnWifi.setPaddingRelative((int) (8 * density), 0, (int) ((wide ? 16 : 8) * density), 0);
-        btnWifi.setText(shown);
+        // The name sits under the icon like the other icons' names (issue 7); a focused pill shows the change at once.
+        if (btnWifi.isFocused()) showHeaderLabel(btnWifi, true);
         if (festive && diya != null) {
             if (netStatus.vpnKey) {
                 btnWifi.setCompoundDrawablesRelativeWithIntrinsicBounds(btnWifi.getCompoundDrawablesRelative()[0],
