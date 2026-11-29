@@ -47,9 +47,9 @@ jobs:
         with:
           packages: platforms;android-34 build-tools;34.0.0
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
-      # CI holds no release key yet: a throwaway one signs the build so the size gate can measure it. When the real
-      # key goes into the repo secrets, pass TVHOME_APP_SIGNING_KEYSTORE_PATH and _PASSWORD, TVHOME_UPLOAD_KEYSTORE_PATH and
-      # _PASSWORD to this step (docs/release-signing.md); throwaway-key.sh then leaves each set pair alone.
+      # CI holds no release key: a throwaway one signs the build so the size gate can measure it. This run builds the
+      # bundle, so Android Gradle signs with the upload pair only (docs/release-signing.md); throwaway-key.sh leaves a
+      # pair that is already set alone.
       - name: Unit tests, lint, release APK and bundle
         working-directory: launcher
         run: |
