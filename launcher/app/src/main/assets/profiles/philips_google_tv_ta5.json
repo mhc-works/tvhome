@@ -1,0 +1,21 @@
+{
+  "live_tv_package": "org.droidtv.playtv",
+  "hidden_apps": [
+    "org.droidtv.playtv",
+    "org.droidtv.demome",
+    "org.droidtv.eum",
+    "org.droidtv.aurora",
+    "org.droidtv.multiview",
+    "org.droidtv.sunrise",
+    "com.omni.ssutv.eu"
+  ],
+  "app_button_scancode": 801,
+  "app_keys": [
+    "scan:801:apps",
+    "hold:scan:801:lastapps",
+    "double:scan:801:prevapp",
+    "scan:772:com.netflix.ninja",
+    "scan:776:com.google.android.youtube.tv",
+    "scan:774:com.amazon.amazonvideo.livingroom"
+  ]
+}

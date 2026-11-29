@@ -2494,22 +2494,6 @@ public class MainActivity extends Activity implements CardRow.Listener {
         }
     }
 
-    /** `input_sources` in config.xml: "HW5=23" maps the framework input whose id ends in /HW5 to a vendor
-     *  source number; "HW8=-" leaves that input out of the Inputs menu (a port the board reports but the set
-     *  does not have). Returns the number, -1 for a left-out input, or null when the input is not listed. */
-    private Integer mappedSource(String inputId) {
-        if (inputId == null) return null;
-        String hw = inputId.substring(inputId.lastIndexOf('/') + 1);
-        for (String m : getResources().getStringArray(R.array.input_sources)) {
-            int eq = m.indexOf('=');
-            if (eq <= 0 || !m.substring(0, eq).trim().equals(hw)) continue;
-            String v = m.substring(eq + 1).trim();
-            if (v.equals("-")) return -1;
-            try { return Integer.parseInt(v); } catch (NumberFormatException e) { return null; }
-        }
-        return null;
-    }
-
     /** The same path as the TV tab, so the switch also lands in Recent TV. */
     private void switchInput(TvInputs.Input input) {
         if (!TvInputs.open(this, input)) Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
@@ -2596,7 +2580,7 @@ public class MainActivity extends Activity implements CardRow.Listener {
                 // Inputs hidden in the TV's Settings > Inputs stay out of the menu too.
                 if (!info.isPassthroughInput() || info.isHidden(this)) continue;
                 // input_sources can leave out ports the board reports but the set does not have ("HW8=-").
-                if (Integer.valueOf(-1).equals(mappedSource(info.getId()))) continue;
+                if (Integer.valueOf(-1).equals(TvInputs.mappedSource(cfg.inputSources, info.getId()))) continue;
                 // A CEC device's row is added with its port, below.
                 if (info.getParentId() != null && inputIds.contains(info.getParentId())) continue;
                 CharSequence l = info.loadLabel(this);
