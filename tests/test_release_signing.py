@@ -106,7 +106,14 @@ class ReleaseSigningTest(unittest.TestCase):
         self.assertIn("'-strict'", task)
         self.assertIn("keyFiles.upload.alias", task.split("'-verify'")[1])
         self.assertIn("jar verified.", task)
-        self.assertIn("aab.delete()", task)
+        # Any failure, jarsigner not starting included, removes the bundle before the build fails.
+        self.assertRegex(task, r"try \{\s*def check = exec")
+        self.assertRegex(task, r"catch \(Throwable t\) \{\s*aab\.delete\(\)[^\n]*\n\s*throw t")
+
+    def test_an_abbreviated_bundle_task_stops_before_signing(self):
+        check = GRADLE[GRADLE.index("gradle.taskGraph.whenReady"):GRADLE.index("// The bundle goes to Play")]
+        self.assertIn("'bundleRelease' in releaseTasks && !bundleRequested", check)
+        self.assertIn("throw new GradleException('Write the bundle task out in full", check)
 
     def test_a_half_configured_pair_is_replaced_whole(self):
         self.assertEqual(self.throwaway(props="TVHOME_UPLOAD_KEYSTORE_PATH=/a/upload.jks\n"), BOTH)

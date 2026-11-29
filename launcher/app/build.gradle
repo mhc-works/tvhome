@@ -107,6 +107,12 @@ android {
 gradle.taskGraph.whenReady { graph ->
     def k = releaseKey
     def releaseTasks = graph.allTasks*.name.findAll { it in ['packageRelease', 'bundleRelease'] }
+    // Gradle also runs abbreviated task names (bR, bundlRel); the key was chosen from the names as typed, so a bundle
+    // they reach would get the app signing key. Stop before anything is signed.
+    if ('bundleRelease' in releaseTasks && !bundleRequested) {
+        throw new GradleException('Write the bundle task out in full (bundleRelease): the signing key is chosen from ' +
+                'the task names as typed, and an abbreviated one would sign the bundle with the app signing key.')
+    }
     if (releaseTasks && !missingFor(k).isEmpty()) {
         throw new GradleException('Release build needs signing settings (environment variable or launcher/local.properties); ' +
                 "missing: ${missingFor(k).join(', ')} (${k.file}, ${k.what}). See docs/release-signing.md.")
@@ -125,19 +131,23 @@ afterEvaluate {
             // jarsigner -verify exits 0 for an unsigned jar and for one signed by another key: -strict with the
             // keystore and alias fails on the wrong key, and the English "jar verified." line on an unsigned one.
             def report = new ByteArrayOutputStream()
-            def check = exec {
-                environment pw
-                ignoreExitValue = true
-                standardOutput = report
-                errorOutput = report
-                commandLine jarsigner, '-J-Duser.language=en', '-verify', '-strict',
-                        '-keystore', setting(keyFiles.upload.path), '-storepass:env', 'TVHOME_UPLOAD_KEYSTORE_PASSWORD',
-                        aab, keyFiles.upload.alias
-            }
-            if (check.exitValue != 0 || !report.toString().contains('jar verified.')) {
-                aab.delete()   // never leave a bundle signed with another key at the output path
-                throw new GradleException('The bundle is not signed with the upload key (jarsigner -verify said: ' +
-                        report.toString().trim() + ')')
+            try {
+                def check = exec {
+                    environment pw
+                    ignoreExitValue = true
+                    standardOutput = report
+                    errorOutput = report
+                    commandLine jarsigner, '-J-Duser.language=en', '-verify', '-strict',
+                            '-keystore', setting(keyFiles.upload.path), '-storepass:env', 'TVHOME_UPLOAD_KEYSTORE_PASSWORD',
+                            aab, keyFiles.upload.alias
+                }
+                if (check.exitValue != 0 || !report.toString().contains('jar verified.')) {
+                    throw new GradleException('The bundle is not signed with the upload key (jarsigner -verify said: ' +
+                            report.toString().trim() + ')')
+                }
+            } catch (Throwable t) {
+                aab.delete()   // never leave an unverified bundle at the output path, also when jarsigner cannot start
+                throw t
             }
         }
     }
