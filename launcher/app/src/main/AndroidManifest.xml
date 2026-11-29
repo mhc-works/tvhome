@@ -116,6 +116,9 @@
         </intent>
     </queries>
 
+    <!-- enableOnBackInvokedCallback="false": with targetSdk 36, Android 16 stops calling onBackPressed() and sending
+         KEYCODE_BACK (predictive back); MainActivity and SettingsActivity handle Back there. shortcut: Android allows
+         this opt-out only for now; move Back to OnBackPressedCallback before a later Android ignores it. -->
     <application
         android:name=".TvHomeApp"
         android:label="@string/app_name"
@@ -123,6 +126,7 @@
         android:banner="@drawable/banner"
         android:theme="@style/Theme.TvHome"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="false"
         android:localeConfig="@xml/locales_config">
 
         <!-- After an update, puts the launcher back among the Home candidates if the crash guard took it out.

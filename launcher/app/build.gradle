@@ -48,12 +48,12 @@ def releaseVersion = { ->
 
 android {
     namespace 'com.mhc_works.tvhome'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.mhc_works.tvhome'
         minSdk 26
-        targetSdk 34
+        targetSdk 36
         versionCode releaseVersion.code
         versionName releaseVersion.name
         // English and German only: no text of another language ships, not even from a dependency.

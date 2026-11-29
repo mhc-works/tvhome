@@ -1,5 +1,5 @@
 """The launcher allows no cleartext traffic: no network security config, no cleartextTrafficPermitted,
-no usesCleartextTraffic. With targetSdk 34 Android then blocks http:// for the app itself.
+no usesCleartextTraffic. With targetSdk 34 and later Android then blocks http:// for the app itself.
 
 Run from the repository root: python3 -m unittest discover -s tests -v
 """
