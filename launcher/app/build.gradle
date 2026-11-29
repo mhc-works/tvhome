@@ -4,8 +4,9 @@ plugins {
 
 // The release keys: four settings (a path and a password per key file), read by name from the environment or the
 // ignored launcher/local.properties; an empty value counts as not set. The APK is signed with app-signing.jks, the
-// bundle with upload.jks (see signingConfigs for a run that builds both). The aliases are the ones docs/release-signing.md creates, and keytool's PKCS12 gives the key
-// the keystore's password. docs/release-signing.md says how to make the keys. No value lives in the tree.
+// bundle with upload.jks (releaseKey below says which key a run that builds both uses). The aliases are the ones
+// docs/release-signing.md creates, and keytool's PKCS12 gives the key the keystore's password.
+// docs/release-signing.md says how to make the keys. No value lives in the tree.
 def localProps = new Properties()
 rootProject.file('local.properties').with { if (it.exists()) it.withInputStream { s -> localProps.load(s) } }
 def setting = { String name -> System.getenv(name) ?: localProps.getProperty(name) }
@@ -68,12 +69,11 @@ android {
 
     signingConfigs {
         release {
-            def k = releaseKey
-            if (missingFor(k).isEmpty()) {
-                storeFile file(setting(k.path))
-                storePassword setting(k.password)
-                keyAlias k.alias
-                keyPassword setting(k.password)
+            if (missingFor(releaseKey).isEmpty()) {
+                storeFile file(setting(releaseKey.path))
+                storePassword setting(releaseKey.password)
+                keyAlias releaseKey.alias
+                keyPassword setting(releaseKey.password)
             }
         }
     }
@@ -105,7 +105,6 @@ android {
 // Debug builds, unit tests and lint need no key. A release task stops and names the settings of the key its run signs
 // with: the upload pair when the run builds the bundle, else the app signing pair.
 gradle.taskGraph.whenReady { graph ->
-    def k = releaseKey
     def releaseTasks = graph.allTasks*.name.findAll { it in ['packageRelease', 'bundleRelease'] }
     // Gradle also runs abbreviated task names (bR, bundlRel); the key was chosen from the names as typed, so a bundle
     // they reach would get the app signing key. Stop before anything is signed.
@@ -113,9 +112,9 @@ gradle.taskGraph.whenReady { graph ->
         throw new GradleException('Write the bundle task out in full (bundleRelease): the signing key is chosen from ' +
                 'the task names as typed, and an abbreviated one would sign the bundle with the app signing key.')
     }
-    if (releaseTasks && !missingFor(k).isEmpty()) {
+    if (releaseTasks && !missingFor(releaseKey).isEmpty()) {
         throw new GradleException('Release build needs signing settings (environment variable or launcher/local.properties); ' +
-                "missing: ${missingFor(k).join(', ')} (${k.file}, ${k.what}). See docs/release-signing.md.")
+                "missing: ${missingFor(releaseKey).join(', ')} (${releaseKey.file}, ${releaseKey.what}). See docs/release-signing.md.")
     }
 }
 
