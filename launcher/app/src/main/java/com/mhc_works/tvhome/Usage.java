@@ -4,8 +4,10 @@ import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Per-package last use from UsageStatsManager; empty until usage access is granted. */
@@ -27,15 +29,24 @@ final class Usage {
         if (manager == null) return Collections.emptyMap();
         long now = System.currentTimeMillis();
         long windowMs = days * DAY_MS;
-        Map<String, UsageStats> stats = manager.queryAndAggregateUsageStats(now - windowMs, QUERY_END);
+        List<UsageStats> stats = manager.queryUsageStats(UsageStatsManager.INTERVAL_BEST, now - windowMs, QUERY_END);
+        if (stats == null) return Collections.emptyMap();
+        // Each window's record on its own, not Android's aggregate: there a moved time would hide a valid one.
+        List<LastApps.Event> records = new ArrayList<>();
+        for (UsageStats windowStats : stats) {
+            records.add(new LastApps.Event(windowStats.getPackageName(), windowStats.getLastTimeUsed()));
+        }
+        // shortcut: tested on a jump of days only; check again if the clock ever resets to 1970.
+        return latestInWindow(records, now, windowMs);
+    }
+
+    /** Each package's latest time that lies in the window ending now; a package without one is left out. */
+    static Map<String, Long> latestInWindow(List<LastApps.Event> records, long now, long windowMs) {
         Map<String, Long> result = new HashMap<>();
-        if (stats == null) return result;
-        // shortcut: lastTimeUsed is the latest use over all windows, so an app whose last use a clock jump moved past
-        // now drops out until it is used again; tested on a jump of days only, check again if the clock ever resets
-        // to 1970.
-        for (Map.Entry<String, UsageStats> e : stats.entrySet()) {
-            long lastTimeUsed = e.getValue().getLastTimeUsed();
-            if (inWindow(lastTimeUsed, now, windowMs)) result.put(e.getKey(), lastTimeUsed);
+        for (LastApps.Event record : records) {
+            if (!inWindow(record.time, now, windowMs)) continue;
+            Long known = result.get(record.pkg);
+            if (known == null || record.time > known) result.put(record.pkg, record.time);
         }
         return result;
     }
