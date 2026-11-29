@@ -3,6 +3,7 @@
 
     release.py next-version [--date YYYY-MM-DD]
     release.py notes [--until ISO_TIME]
+    release.py needs-tv < changed-paths
 
 next-version prints "<version name> <version code>", for example "2026.11.28.1 26112801": the name is
 YYYY.MM.DD.N (Europe/Berlin date, N the day's running number from the existing v* tags), the code YYMMDDNN.
@@ -11,10 +12,14 @@ Exits 1 when N would pass 99. Run it inside the git repository.
 notes prints the "what's new" text: the titles of the PRs merged into main since the last v* tag (read through
 `gh`, so it needs GH_TOKEN or a login), oldest first (with --until, only those merged at or before that time), one per line, cut at a line end to 500 characters (Play's limit).
 No PR since the tag: one default line.
+
+needs-tv reads changed paths, one per line, and prints "yes" when one is device code (key handling and the
+accessibility key services, device config, Live TV and channels, the launcher manifest), else "no".
 """
 import argparse
 import datetime
 import json
+import re
 import subprocess
 import sys
 import time
@@ -26,6 +31,27 @@ RELEASE_TIME_ZONE = "Europe/Berlin"
 MAX_RELEASES_PER_DAY = 99
 MAX_NOTES_CHARACTERS = 500
 DEFAULT_NOTE = "Improvements and fixes."
+
+# The one list of device code: a change here is checked on a real TV before merge.
+LAUNCHER_JAVA = "launcher/app/src/main/java/com/mhc_works/tvhome/"
+LAUNCHER_RES = "launcher/app/src/main/res/"
+DEVICE_PATH_PATTERNS = [re.compile(pattern) for pattern in (
+    re.escape(LAUNCHER_JAVA) + r"\w*Key\w*\.java",  # key handling and key services (InternetKeys, VolumeKeys, RemoteKeys too)
+    re.escape(LAUNCHER_JAVA) + r"(GamepadPassthrough|InputsRequestActivity)\.java",  # key filtering, the Input button
+    re.escape(LAUNCHER_RES) + r"xml/\w*_key_service\.xml",  # accessibility service declarations
+    re.escape(LAUNCHER_JAVA) + r"Config\.java",  # device profile
+    re.escape(LAUNCHER_RES) + r"values/config\.xml",
+    re.escape(LAUNCHER_JAVA) + r"(TvChannels|TvInputs|LiveTvBanner|InputNames|CoocaaSources|WatchNext)\.java",  # Live TV, channels, vendor sources
+    re.escape(LAUNCHER_JAVA) + r"(Grants|BootReceiver)\.java",  # what the TV has granted, the Home choice after an update
+    r"themes/[^/]+/config\.json|tvs/template\.json",  # device profiles that tools/theme.sh pushes
+    r"launcher/app/src/main/AndroidManifest\.xml",
+)]
+
+
+# shortcut: `gh pr diff --name-only` lists only the new path of a rename, so moving a file out of a device path is not
+# flagged; upgrade to `gh api repos/.../pulls/N/files` and its previous_filename if that bites.
+def needs_tv(paths):
+    return any(pattern.fullmatch(path) for path in paths for pattern in DEVICE_PATH_PATTERNS)
 
 
 def next_version(day):
@@ -109,11 +135,14 @@ def main():
                                  help="the day to number (default: today in Europe/Berlin; for tests)")
     notes_command = commands.add_parser("notes", help="print the what's new text from the PRs merged since the last tag")
     notes_command.add_argument("--until", help="ISO time: leave out PRs merged after it (the release's merge commit time)")
+    commands.add_parser("needs-tv", help="read changed paths on stdin, print yes or no")
     arguments = parser.parse_args()
     if arguments.command == "next-version":
         print(*next_version(arguments.date or berlin_today()))
-    else:
+    elif arguments.command == "notes":
         print(notes(arguments.until), end="")
+    elif arguments.command == "needs-tv":
+        print("yes" if needs_tv(sys.stdin.read().split("\n")) else "no")
 
 
 if __name__ == "__main__":
