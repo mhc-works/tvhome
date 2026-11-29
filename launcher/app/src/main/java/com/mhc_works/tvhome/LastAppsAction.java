@@ -30,12 +30,13 @@ final class LastAppsAction {
         UsageStatsManager manager = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
         if (manager == null) return out;
         long now = System.currentTimeMillis();
-        UsageEvents events = manager.queryEvents(now - WINDOW_MS, now);
+        UsageEvents events = manager.queryEvents(now - WINDOW_MS, Usage.QUERY_END);
         UsageEvents.Event event = new UsageEvents.Event();
         long last = 0;
         while (events != null && events.hasNextEvent()) {
             events.getNextEvent(event);
             if (event.getEventType() != UsageEvents.Event.MOVE_TO_FOREGROUND) continue;
+            if (!Usage.inWindow(event.getTimeStamp(), now, WINDOW_MS)) continue;
             out.add(new LastApps.Event(event.getPackageName(), event.getTimeStamp()));
             last = Math.max(last, event.getTimeStamp());
         }
