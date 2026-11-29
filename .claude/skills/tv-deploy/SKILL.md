@@ -5,7 +5,7 @@ description: Use when building and installing the launcher on one of our TVs (Ph
 
 # Deploy the launcher to a TV
 
-Every TV has a name: a folder `tvs/<name>/` with its `config.json` (address, profile, channel favourites; see `tvs/README.md`, git-ignored). Ours are the Philips TA5 and the PEAQ "AI PONT DE", but any named TV works. `.claude/skills/tv-deploy/deploy.sh --tv <name>` does steps 1 to 4 below (front check, install, grants, profile push, verification) and prints one line; exit 3 means another app is in front. Run it first, and read the steps when it fails or you need a screenshot. Ask which TV when the owner does not say.
+Every TV has a name: a folder `tvs/<name>/` with its `config.json` (address, profile, channel favourites; see `tvs/README.md`, git-ignored). Ours are the Philips TA5 and the PEAQ "AI PONT DE", but any named TV works. `.claude/skills/tv-deploy/deploy.sh --tv <name>` does steps 1 to 4 below (front check, install, grants, profile push, verification) and prints one line; `--no-profile` skips the profile push for a plain reinstall; exit 3 means another app is in front. Run it first, and read the steps when it fails or you need a screenshot. Ask which TV when the owner does not say.
 
 Every tool takes the same switch: `--tv <name>` first on the command line, or `TV=<name>` in the environment. The address stays in the TV's file, never in a tracked file, a commit or a PR. A `--tv` wins over a stale `TV_HOST` in the shell; tv.py has no TLS, so the `tv_host` is the IP only, not the wireless-debugging port. If the folder is missing, `tvs/README.md` says how to make it (ask the owner for the IP).
 `T="tools/venv/bin/python tools/tv.py --tv <name>"`.
@@ -26,7 +26,7 @@ Every tool takes the same switch: `--tv <name>` first on the command line, or `T
    ```
    `deploy.sh` also grants `READ_TV_LISTINGS` (Continue watching) and usage access (Recent apps) with `pm grant` and `appops set`, since the
    app never reaches the TV's ADB itself; notification access (Now playing) stays off on purpose.
-3. Always, after every install: push the TV's profile again (owner's rule): `tools/theme.sh --tv <name>` pushes `tvs/<name>/config.json`
+3. Push the TV's profile when the TV is set up or its profile changes, not after every install: it lives in the app's external files folder, which an install and a Play update keep. `deploy.sh` pushes it unless you pass `--no-profile` (a plain reinstall). `tools/theme.sh --tv <name>` pushes `tvs/<name>/config.json`
    (the keys `tmdb_api_key` and `omdb_api_key` live there). It replaces the TV's config, so
    `$T 'cat /sdcard/Android/data/com.mhc_works.tvhome/files/config.json' | python3 -c "import json,sys;print(sorted(json.load(sys.stdin)))"` first shows which keys would go (never print the file: it holds the API keys).
    A profile that turns `live_tv_banner` on, or key services enabled over ADB, never showed the viewer the consent that names the banner, and the service reads no banner until it is agreed: ask the viewer to press Home and answer the hint there with "Agree" (or open the key services once through Launcher settings > Permissions). Never set the consent over ADB; only the viewer's "Agree" may.

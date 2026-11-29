@@ -16,6 +16,36 @@ def keyFiles = [
                      path: 'TVHOME_UPLOAD_KEYSTORE_PATH', password: 'TVHOME_UPLOAD_KEYSTORE_PASSWORD']]
 def missingFor = { Map k -> [k.path, k.password].findAll { !setting(it) } }
 
+// The version is computed, never typed. CI passes -PtvhomeVersionName and -PtvhomeVersionCode; a local build (ADB)
+// asks tools/release.py for the next one and marks the name "-local", so it installs over the last Play release.
+// shortcut: a local build takes the code of the next Play release of the same day, and then Play does not update
+// that TV until the following release; upgrade to a separate local range if that bites.
+def releaseVersion = { ->
+    def givenName = project.findProperty('tvhomeVersionName')
+    def givenCode = project.findProperty('tvhomeVersionCode')
+    if (givenName && givenCode) return [name: givenName, code: givenCode as int]
+    if (givenName || givenCode) throw new GradleException('pass both -PtvhomeVersionName and -PtvhomeVersionCode, or neither')
+    def releaseToolFile = new File(rootProject.projectDir.parentFile, 'tools/release.py')
+    // Same interpreter as build-and-install.sh/.ps1: the tools venv (Linux or Windows layout), else python3 (CI).
+    def python = ['venv/bin/python', 'venv/Scripts/python.exe'].collect { new File(releaseToolFile.parentFile, it) }
+            .find { it.exists() }?.path ?: 'python3'
+    def hint = "pass -PtvhomeVersionName and -PtvhomeVersionCode"
+    def process
+    try {
+        process = [python, releaseToolFile.path, 'next-version'].execute(null, rootProject.projectDir.parentFile)
+    } catch (IOException missingInterpreter) {
+        throw new GradleException("${python} not found (${missingInterpreter.message}); ${hint}")
+    }
+    def standardOutput = new StringBuilder()
+    def standardError = new StringBuilder()
+    process.waitForProcessOutput(standardOutput, standardError)
+    def nextVersionParts = standardOutput.toString().trim().split(' ')
+    if (process.exitValue() != 0 || nextVersionParts.length != 2) {
+        throw new GradleException("${releaseToolFile.path} next-version failed (exit ${process.exitValue()}): ${standardError.toString().trim()}; ${hint}")
+    }
+    return [name: nextVersionParts[0] + '-local', code: nextVersionParts[1] as int]
+}()
+
 android {
     namespace 'com.mhc_works.tvhome'
     compileSdk 34
@@ -24,8 +54,8 @@ android {
         applicationId 'com.mhc_works.tvhome'
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName '2.7'
+        versionCode releaseVersion.code
+        versionName releaseVersion.name
         // English and German only: no text of another language ships, not even from a dependency.
         resourceConfigurations += ['en', 'de']
     }

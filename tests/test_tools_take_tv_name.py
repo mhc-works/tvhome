@@ -231,6 +231,13 @@ class ScriptsTest(unittest.TestCase):
         result = self.bash(".claude/skills/tv-deploy/deploy.sh", "--tv", "peaq", TV_HOST=STALE)
         self.assertEqual(self.tree.hosts(), {PEAQ}, result.stdout + result.stderr)
 
+    def test_the_deploy_skill_takes_no_profile_before_or_after_the_name(self):
+        for args in (["--no-profile", "--tv", "peaq"], ["--tv", "peaq", "--no-profile"]):
+            with self.subTest(args=args):
+                self.tree.forget()
+                result = self.bash(".claude/skills/tv-deploy/deploy.sh", *args, TV_HOST=STALE)
+                self.assertEqual(self.tree.hosts(), {PEAQ}, result.stdout + result.stderr)
+
     def test_the_deploy_skill_ignores_a_stale_address_beside_the_name(self):
         result = self.bash(".claude/skills/tv-deploy/deploy.sh", TV="ta5", TV_HOST=STALE)
         self.assertEqual(self.tree.hosts(), {TA5}, result.stdout + result.stderr)
