@@ -29,7 +29,7 @@ class NeedsTvTest(unittest.TestCase):
                      "launcher/app/src/main/AndroidManifest.xml", JAVA + "GamepadPassthrough.java",
                      JAVA + "InputsRequestActivity.java", JAVA + "Grants.java", JAVA + "BootReceiver.java",
                      JAVA + "CoocaaSources.java", JAVA + "WatchNext.java", "themes/default/config.json",
-                     "tvs/template.json", "examples/peaq-ai-pont-de/config.json"):
+                     "tvs/template.json", "launcher/app/src/main/assets/profiles/ai_pont_de.json"):
             with self.subTest(path=path):
                 self.assertEqual("yes", needs_tv(path))
 

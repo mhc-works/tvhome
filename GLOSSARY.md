@@ -59,7 +59,7 @@ _Avoid_: Quelle, Source
 ## Devices
 
 **Geräteprofil** (Device profile):
-The settings one TV model needs that the home screen cannot find out by itself, such as its Live TV app or the buttons of its remote. The home screen picks the Geräteprofil of the TV it runs on; a theme and the viewer's own choices on the TV win over it.
+The settings one TV model needs that the home screen cannot find out by itself, such as its Live TV app or the buttons of its remote. It is a `config.json` with the keys a theme uses, shipped in the app (`assets/profiles/`) and picked by the TV's model name. The order, lowest first: `config.xml`, what the app detects itself, the Geräteprofil, a pushed theme, the viewer's own choices on the TV. (`tvs/<name>/config.json` on the computer is a theme-style file the tools push, not this.)
 _Avoid_: Gerätekonfiguration, Vorlage, per-TV build
 
 ## Setup

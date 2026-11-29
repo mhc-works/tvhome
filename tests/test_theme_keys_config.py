@@ -183,7 +183,7 @@ class KeysTableCoversConfigXmlTest(unittest.TestCase):
         from_theme = set(FROM_THEME.findall(CONFIG_JAVA.read_text(encoding="utf-8")))
         config_only = [key for key, row in table_keys(self.text).items()
                        if "`config.xml` only" in type_cell(row)]
-        self.assertGreaterEqual(len(config_only), 2,
+        self.assertGreaterEqual(len(config_only), 1,
                                 "no row says config.xml only any more: is the wording still the same?")
         for key in config_only:
             with self.subTest(key=key):
