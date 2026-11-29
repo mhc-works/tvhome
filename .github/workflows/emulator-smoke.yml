@@ -33,7 +33,7 @@ jobs:
           java-version: "17"
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
-          packages: platforms;android-34 build-tools;34.0.0
+          packages: platforms;android-36 build-tools;34.0.0
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       # Same throwaway key as the gate (launcher/throwaway-key.sh): the emulator needs a signed APK, not the owner's key.
       - name: Release APK
@@ -52,6 +52,8 @@ jobs:
             ~/.android/avd/*
             ~/.android/adb*
           key: avd-android-tv-34-x86-tv_1080p
+      # The emulator stays on API 34 on purpose: both TVs run Android 14. The build targets 36 (Play's minimum);
+      # move this to 36 when a TV gets Android 16.
       - name: Create the AVD and its snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
