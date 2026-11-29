@@ -14,6 +14,11 @@ jobs:
     name: Label PRs that touch device code
     # Fork PRs get a read-only token and could not set the label.
     if: github.event.pull_request.head.repo.full_name == github.repository
+    # One run per PR: a newer push cancels the older run, so a slow run for an old diff cannot set or remove the label
+    # after the run for the latest diff. On the job, so a skipped fork run joins no group.
+    concurrency:
+      group: needs-tv-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
