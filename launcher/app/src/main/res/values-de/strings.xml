@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">MHC TV-Home</string>
-    <string name="inputs">Quellen</string>
+    <string name="inputs">Eingänge</string>
     <string name="wifi">WLAN</string>
     <string name="settings">Einstellungen</string>
-    <string name="choose_input">Quellen</string>
+    <string name="choose_input">Eingänge</string>
     <string name="connected">Verbunden</string>
     <string name="not_connected">Kein Gerät</string>
     <string name="live_tv">Live TV</string>
-    <string name="no_inputs">Keine Quellen gefunden</string>
+    <string name="no_inputs">Keine Eingänge gefunden</string>
     <string name="ethernet">LAN</string>
     <string name="offline">Offline</string>
     <string name="not_available">Auf diesem TV nicht verfügbar</string>
@@ -32,7 +32,7 @@
     <string name="storage_gb_whole">%1$.0f GB</string>
     <string name="storage_gb_decimal">%1$.1f GB</string>
     <string name="dream_name">Uhr</string>
-    <string name="input_key_service_description">Öffnet die Quellenauswahl, wenn die Input-Taste der Fernbedienung gedrückt wird. Wenn das Profil des TVs es verlangt, liest er auch den Sendernamen, den die Live-TV-App einblendet, für die Reihe „Zuletzt gesehen“.</string>
+    <string name="input_key_service_description">Öffnet die Eingangsauswahl, wenn die Input-Taste der Fernbedienung gedrückt wird. Wenn das Profil des TVs es verlangt, liest er auch den Sendernamen, den die Live-TV-App einblendet, für die Reihe „Zuletzt gesehen“.</string>
     <string name="launcher_settings">Launcher-Einstellungen</string>
     <string name="columns_label">Apps pro Zeile</string>
     <string name="advanced_effects">Erweiterte Effekte</string>
@@ -83,7 +83,7 @@
     <string name="last_watched">Zuletzt gesehen %1$s</string>
     <string name="quick_picture">Bild</string>
     <string name="tv_channels">Sender</string>
-    <string name="quick_sources">Quellen</string>
+    <string name="quick_sources">Eingänge</string>
     <string name="quick_sound">Ton</string>
     <string name="quick_google_home">Google Home</string>
     <string name="quick_sleep_timer">Ruhemodus-Timer</string>
