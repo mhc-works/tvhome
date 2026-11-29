@@ -37,6 +37,7 @@ class GateBuildSkipTest(unittest.TestCase):
         for folder in ("launcher", "tools", "tests"):
             (self.repo / folder).mkdir()
         shutil.copy2(ROOT / "launcher" / "check.sh", self.repo / "launcher" / "check.sh")
+        shutil.copy2(ROOT / "launcher" / "apk-size-gate.sh", self.repo / "launcher" / "apk-size-gate.sh")
         shutil.copy2(ROOT / "launcher" / "throwaway-key.sh", self.repo / "launcher" / "throwaway-key.sh")
         shutil.copy2(ROOT / "tools" / "scan_tree.py", self.repo / "tools" / "scan_tree.py")
         gradlew = self.repo / "launcher" / "gradlew"

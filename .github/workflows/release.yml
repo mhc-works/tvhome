@@ -1,0 +1,96 @@
+name: Release
+
+# A merged PR labelled `release` publishes the launcher to Play's internal track (docs/release-signing.md, ADR 0012).
+# The bundle is signed with the upload key from the repository secrets; the app signing key never goes to CI.
+# A failed upload leaves the tag: a rerun takes the next version number.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+# Write for the tag; read the merged PRs' titles for the notes, nothing else.
+permissions:
+  contents: write
+  pull-requests: read
+
+# The organisation requires every action pinned to a commit; the tag is in the comment.
+jobs:
+  release:
+    name: Test, build, tag, upload
+    # Same-repo PRs only: a fork PR's run gets no secrets and a read-only token, so it could not sign, tag or upload.
+    # shortcut: a merged fork PR is released by the next same-repo PR labelled `release`; upgrade to a post-merge
+    # trigger on main only if outside contributions become common (never pull_request_target with fork code).
+    if: >-
+      github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'release')
+      && github.event.pull_request.head.repo.full_name == github.repository
+    # On the job, not the workflow: a workflow-level group would also count the runs of unlabelled closed PRs, and such
+    # a run could replace a pending release run, so a release would be lost.
+    # One release at a time, and a running one is never cancelled: two releases must not take the same number.
+    # shortcut: GitHub keeps one pending run per group, so a third labelled merge during a release drops the second
+    # one's run; its PR title still reaches the next release's notes. Upgrade to a queue if releases pile up.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    # A hung step would hold the release group and block every later release.
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: platforms;android-36 build-tools;34.0.0
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Next version
+        run: |
+          # Captured first, so a failing tool fails the step with its own exit code.
+          version=$(python3 tools/release.py next-version --release)
+          read -r version_name version_code <<< "$version"
+          echo "VERSION_NAME=$version_name" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+      - name: Upload key
+        env:
+          TVHOME_UPLOAD_KEYSTORE_BASE64: ${{ secrets.TVHOME_UPLOAD_KEYSTORE_BASE64 }}
+        run: printf '%s' "$TVHOME_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      # A run that builds the bundle signs it, and its APK, with the upload key (launcher/app/build.gradle,
+      # releaseKey); the APK only feeds the size gate and is never uploaded. The app signing key never comes here.
+      - name: Unit tests, lint, release APK and signed bundle
+        working-directory: launcher
+        env:
+          TVHOME_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          TVHOME_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.TVHOME_UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease bundleRelease \
+            -PtvhomeVersionName="$VERSION_NAME" -PtvhomeVersionCode="$VERSION_CODE"
+      - name: The launcher stays small
+        run: launcher/apk-size-gate.sh
+      # Before the tag: the notes are the PRs since the previous tag.
+      - name: What is new
+        env:
+          # The release PR's own merge time: PRs merged while this run waited in the queue are not in this bundle.
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir whatsnew
+          python3 tools/release.py notes --until "$MERGED_AT" > whatsnew/whatsnew-de-DE
+      # Tag before the upload, so a failed upload never reuses a number.
+      - name: Tag
+        run: |
+          git tag "v$VERSION_NAME"
+          git push origin "v$VERSION_NAME"
+      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.mhc_works.tvhome
+          releaseFiles: launcher/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
+          whatsNewDirectory: whatsnew

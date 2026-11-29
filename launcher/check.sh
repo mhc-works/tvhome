@@ -14,7 +14,6 @@ cd "$(dirname "$0")"
 unset $(git rev-parse --local-env-vars)
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
-MAX_APK_BYTES=655360
 ROOT=$(cd .. && pwd)
 
 # A Java line over 120 characters, added since origin/main (the working tree counts too).
@@ -53,13 +52,7 @@ else
     fi
     rm -f "$log"
 
-    apk=app/build/outputs/apk/release/app-release.apk
-    size=$(stat -c %s "$apk" 2>/dev/null || stat -f %z "$apk")
-    echo "launcher check: tests, lint and build passed; APK $size B of $MAX_APK_BYTES"
-    if [ "$size" -ge "$MAX_APK_BYTES" ]; then
-        echo "launcher check: the APK is over the size gate" >&2
-        exit 1
-    fi
+    ./apk-size-gate.sh
 fi
 
 echo "launcher check: running the Python tests"
