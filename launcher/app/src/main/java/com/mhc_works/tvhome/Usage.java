@@ -30,6 +30,9 @@ final class Usage {
         Map<String, UsageStats> stats = manager.queryAndAggregateUsageStats(now - windowMs, QUERY_END);
         Map<String, Long> result = new HashMap<>();
         if (stats == null) return result;
+        // shortcut: lastTimeUsed is the latest use over all windows, so an app whose last use a clock jump moved past
+        // now drops out until it is used again; tested on a jump of days only, check again if the clock ever resets
+        // to 1970.
         for (Map.Entry<String, UsageStats> e : stats.entrySet()) {
             long lastTimeUsed = e.getValue().getLastTimeUsed();
             if (inWindow(lastTimeUsed, now, windowMs)) result.put(e.getKey(), lastTimeUsed);
