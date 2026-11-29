@@ -4,8 +4,9 @@ plugins {
 
 // The release keys: four settings (a path and a password per key file), read by name from the environment or the
 // ignored launcher/local.properties; an empty value counts as not set. The APK is signed with app-signing.jks, the
-// bundle with upload.jks. The aliases are the ones docs/release-signing.md creates, and keytool's PKCS12 gives the key
-// the keystore's password. docs/release-signing.md says how to make the keys. No value lives in the tree.
+// bundle with upload.jks (releaseKey below says which key a run that builds both uses). The aliases are the ones
+// docs/release-signing.md creates, and keytool's PKCS12 gives the key the keystore's password.
+// docs/release-signing.md says how to make the keys. No value lives in the tree.
 def localProps = new Properties()
 rootProject.file('local.properties').with { if (it.exists()) it.withInputStream { s -> localProps.load(s) } }
 def setting = { String name -> System.getenv(name) ?: localProps.getProperty(name) }
@@ -15,6 +16,12 @@ def keyFiles = [
         upload    : [file: 'upload.jks', what: 'the upload key, signs the bundle', alias: 'upload',
                      path: 'TVHOME_UPLOAD_KEYSTORE_PATH', password: 'TVHOME_UPLOAD_KEYSTORE_PASSWORD']]
 def missingFor = { Map k -> [k.path, k.password].findAll { !setting(it) } }
+// Whether this Gradle run builds an app bundle (bundleRelease, :app:bundleRelease, an IDE's bundle task).
+// Android Gradle signs the APK and the bundle of a variant with one key, and Play rejects a bundle that is repacked and
+// signed again afterwards. So a run that builds the bundle signs with the upload key (its APK is only measured by the
+// size gate), and a run without it (build-and-install.sh) with the app signing key.
+def bundleRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('bundle') }
+def releaseKey = bundleRequested ? keyFiles.upload : keyFiles.appSigning
 
 // The version is computed, never typed. CI passes -PtvhomeVersionName and -PtvhomeVersionCode; a local build (ADB)
 // asks tools/release.py for the next one and marks the name "-local", so it installs over the last Play release.
@@ -48,12 +55,12 @@ def releaseVersion = { ->
 
 android {
     namespace 'com.mhc_works.tvhome'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.mhc_works.tvhome'
         minSdk 26
-        targetSdk 34
+        targetSdk 36
         versionCode releaseVersion.code
         versionName releaseVersion.name
         // English and German only: no text of another language ships, not even from a dependency.
@@ -62,14 +69,11 @@ android {
 
     signingConfigs {
         release {
-            // Android Gradle signs the APK, and first the bundle, with the app signing key; the bundle is re-signed
-            // below. A bundle-only run has no app signing key, and Android Gradle needs some key for the bundle.
-            def k = missingFor(keyFiles.appSigning).isEmpty() ? keyFiles.appSigning : keyFiles.upload
-            if (missingFor(k).isEmpty()) {
-                storeFile file(setting(k.path))
-                storePassword setting(k.password)
-                keyAlias k.alias
-                keyPassword setting(k.password)
+            if (missingFor(releaseKey).isEmpty()) {
+                storeFile file(setting(releaseKey.path))
+                storePassword setting(releaseKey.password)
+                keyAlias releaseKey.alias
+                keyPassword setting(releaseKey.password)
             }
         }
     }
@@ -98,46 +102,35 @@ android {
     }
 }
 
-// Debug builds, unit tests and lint need no key. packageRelease signs the APK, bundleRelease the bundle; each stops
-// and names the settings of its own key file when they are missing (one run asking for both needs both pairs).
+// Debug builds, unit tests and lint need no key. A release task stops and names the settings of the key its run signs
+// with: the upload pair when the run builds the bundle, else the app signing pair.
 gradle.taskGraph.whenReady { graph ->
-    def names = graph.allTasks*.name
-    def problems = [['packageRelease', keyFiles.appSigning], ['bundleRelease', keyFiles.upload]]
-            .findAll { task, k -> task in names && !missingFor(k).isEmpty() }
-            .collect { task, k -> "${missingFor(k).join(', ')} (${k.file}, ${k.what})" }
-    if (problems) {
+    def releaseTasks = graph.allTasks*.name.findAll { it in ['packageRelease', 'bundleRelease'] }
+    // Gradle also runs abbreviated task names (bR, bundlRel); the key was chosen from the names as typed, so a bundle
+    // they reach would get the app signing key. Stop before anything is signed.
+    if ('bundleRelease' in releaseTasks && !bundleRequested) {
+        throw new GradleException('Write the bundle task out in full (bundleRelease): the signing key is chosen from ' +
+                'the task names as typed, and an abbreviated one would sign the bundle with the app signing key.')
+    }
+    if (releaseTasks && !missingFor(releaseKey).isEmpty()) {
         throw new GradleException('Release build needs signing settings (environment variable or launcher/local.properties); ' +
-                'missing: ' + problems.join('; ') + '. See docs/release-signing.md.')
+                "missing: ${missingFor(releaseKey).join(', ')} (${releaseKey.file}, ${releaseKey.what}). See docs/release-signing.md.")
     }
 }
 
-// The bundle goes to Play signed with the upload key: take off the signature Android Gradle put on it (if any) and
-// sign it again with jarsigner.
+// The bundle goes to Play signed with the upload key, as Android Gradle signed it (never repacked). Check it: a bundle
+// that jarsigner does not find signed with the upload key fails the build and is removed from the output path.
 afterEvaluate {
-    def resign = tasks.register('signReleaseBundleWithUploadKey') {
+    def verify = tasks.register('verifyReleaseBundleUploadKey') {
         doLast {
             def aab = file("$buildDir/outputs/bundle/release/app-release.aab")
             def jarsigner = "${System.getProperty('java.home')}/bin/jarsigner"
             // the password travels in the environment of jarsigner, never in its arguments
             def pw = ['TVHOME_UPLOAD_KEYSTORE_PASSWORD': setting(keyFiles.upload.password)]
+            // jarsigner -verify exits 0 for an unsigned jar and for one signed by another key: -strict with the
+            // keystore and alias fails on the wrong key, and the English "jar verified." line on an unsigned one.
+            def report = new ByteArrayOutputStream()
             try {
-                if (!missingFor(keyFiles.upload).isEmpty()) {
-                    throw new GradleException("Bundle signing needs ${missingFor(keyFiles.upload).join(', ')}. See docs/release-signing.md.")
-                }
-                def bare = new File(temporaryDir, 'bare.aab')
-                def signed = new File(temporaryDir, 'signed.aab')
-                ant.zip(destfile: bare) {
-                    zipfileset(src: aab, excludes: 'META-INF/MANIFEST.MF,META-INF/*.SF,META-INF/*.RSA,META-INF/*.DSA,META-INF/*.EC')
-                }
-                exec {
-                    environment pw
-                    commandLine jarsigner, '-sigalg', 'SHA256withRSA', '-digestalg', 'SHA-256',
-                            '-keystore', setting(keyFiles.upload.path), '-storepass:env', 'TVHOME_UPLOAD_KEYSTORE_PASSWORD',
-                            '-signedjar', signed, bare, keyFiles.upload.alias
-                }
-                // jarsigner -verify exits 0 for an unsigned jar and for one signed by another key: -strict with the
-                // keystore and alias fails on the wrong key, and the English "jar verified." line on an unsigned one.
-                def report = new ByteArrayOutputStream()
                 def check = exec {
                     environment pw
                     ignoreExitValue = true
@@ -145,23 +138,19 @@ afterEvaluate {
                     errorOutput = report
                     commandLine jarsigner, '-J-Duser.language=en', '-verify', '-strict',
                             '-keystore', setting(keyFiles.upload.path), '-storepass:env', 'TVHOME_UPLOAD_KEYSTORE_PASSWORD',
-                            signed, keyFiles.upload.alias
+                            aab, keyFiles.upload.alias
                 }
                 if (check.exitValue != 0 || !report.toString().contains('jar verified.')) {
                     throw new GradleException('The bundle is not signed with the upload key (jarsigner -verify said: ' +
                             report.toString().trim() + ')')
                 }
-                java.nio.file.Files.move(signed.toPath(), aab.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             } catch (Throwable t) {
-                aab.delete()   // never leave a bundle signed with another key at the output path
+                aab.delete()   // never leave an unverified bundle at the output path, also when jarsigner cannot start
                 throw t
             }
         }
     }
-    // shortcut: a build killed between bundleRelease and this task leaves a bundle signed by Android Gradle (the app
-    // signing key) at the output path; upgrade to signing outside the output folder if a bundle is ever uploaded
-    // without a finished build.
-    tasks.named('bundleRelease') { finalizedBy resign }
+    tasks.named('bundleRelease') { finalizedBy verify }
 }
 
 dependencies {

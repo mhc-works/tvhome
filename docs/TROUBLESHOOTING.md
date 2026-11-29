@@ -194,7 +194,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   the pull and the cleanup in one command, and says so when the capture is 0 bytes.
 - **Play Protect blocked the launcher** ("unsafe app blocked, built for an older version of Android")
   and `pm install` hung, then failed with `INSTALL_FAILED_VERIFICATION_FAILURE`, while it targeted
-  SDK 29. It targets 34 now; if you built an old checkout, rebuild.
+  SDK 29. It targets 36 now; if you built an old checkout, rebuild.
 - **`pm install` fails with `INSTALL_FAILED_OLDER_SDK`** on a set older than the launcher: the APK's
   `minSdk` is a compile-time floor, so a TV on Android 7.0/7.1 (SDK 24/25) cannot take the published
   build at all ([#576](https://github.com/Gathin23/cleanyourtv/issues/576)). Read both numbers before

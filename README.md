@@ -35,7 +35,7 @@ English and German. The launcher follows the TV's language; a TV set to another 
 
 ## Build and install
 
-You need JDK 17 and Android SDK platform 34 with build-tools 34.0.0, and debugging over ADB switched on
+You need JDK 17 and Android SDK platform 36 with build-tools 34.0.0, and debugging over ADB switched on
 in the TV's developer options.
 
 ```bash

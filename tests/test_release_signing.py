@@ -1,7 +1,7 @@
 """The release is signed with the owner's own key, and the tree names the settings but holds no value.
 
-The Gradle file reads four settings by name, two per key file (the APK is signed with the app signing key, the bundle
-with the upload key; environment or the ignored launcher/local.properties) and aborts
+The Gradle file reads four settings by name, two per key file (environment or the ignored launcher/local.properties;
+a run that builds the bundle signs with the upload key, a run without it signs the APK with the app signing key) and aborts
 a release build that lacks one; the install script cannot install a build the gate signed with its throwaway key;
 the guide for creating the keys is linked from the README.
 
@@ -15,6 +15,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# shortcut: the Gradle checks below read build.gradle as text and break on a harmless reformat; upgrade to running
+# Gradle on a small test project when a signing bug slips past them.
 GRADLE = (ROOT / "launcher" / "app" / "build.gradle").read_text()
 NAMES = ["TVHOME_APP_SIGNING_KEYSTORE_PATH", "TVHOME_APP_SIGNING_KEYSTORE_PASSWORD",
          "TVHOME_UPLOAD_KEYSTORE_PATH", "TVHOME_UPLOAD_KEYSTORE_PASSWORD"]
@@ -89,15 +91,31 @@ class ReleaseSigningTest(unittest.TestCase):
             props = "".join(form.format(n=n) + "\n" for n in NAMES)
             self.assertEqual(self.throwaway(props=props), BOTH, form)
 
-    def test_the_bundle_resign_task_cannot_skip_and_verifies(self):
-        task = GRADLE[GRADLE.index("'signReleaseBundleWithUploadKey'"):GRADLE.index("finalizedBy resign")]
+    def test_a_run_that_builds_the_bundle_signs_with_the_upload_key(self):
+        # Play rejected a bundle that was repacked and signed again after Android Gradle built it: the bundle must be
+        # signed by Android Gradle itself, with the upload key whenever the run builds a bundle.
+        self.assertIn("def releaseKey = bundleRequested ? keyFiles.upload : keyFiles.appSigning", GRADLE)
+        self.assertIn("taskNames.any { it.toLowerCase().contains('bundle') }", GRADLE)
+        signing = GRADLE[GRADLE.index("signingConfigs {"):GRADLE.index("buildTypes")]
+        self.assertIn("keyAlias releaseKey.alias", signing)
+        for repack in ("ant.zip", "-signedjar", "Files.move"):
+            self.assertNotIn(repack, GRADLE)
+
+    def test_the_bundle_check_cannot_skip_and_verifies_the_upload_key(self):
+        task = GRADLE[GRADLE.index("'verifyReleaseBundleUploadKey'"):GRADLE.index("finalizedBy verify")]
         self.assertNotIn("onlyIf", task)
-        self.assertIn("-verify", task)
         # A bare -verify exits 0 for an unsigned jar and for the wrong key: it must check alias and output.
         self.assertIn("'-strict'", task)
         self.assertIn("keyFiles.upload.alias", task.split("'-verify'")[1])
         self.assertIn("jar verified.", task)
-        self.assertIn("temporaryDir", task)
+        # Any failure, jarsigner not starting included, removes the bundle before the build fails.
+        self.assertRegex(task, r"try \{\s*def check = exec")
+        self.assertRegex(task, r"catch \(Throwable t\) \{\s*aab\.delete\(\)[^\n]*\n\s*throw t")
+
+    def test_an_abbreviated_bundle_task_stops_before_signing(self):
+        check = GRADLE[GRADLE.index("gradle.taskGraph.whenReady"):GRADLE.index("// The bundle goes to Play")]
+        self.assertIn("'bundleRelease' in releaseTasks && !bundleRequested", check)
+        self.assertIn("throw new GradleException('Write the bundle task out in full", check)
 
     def test_a_half_configured_pair_is_replaced_whole(self):
         self.assertEqual(self.throwaway(props="TVHOME_UPLOAD_KEYSTORE_PATH=/a/upload.jks\n"), BOTH)
