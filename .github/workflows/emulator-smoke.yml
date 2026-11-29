@@ -52,6 +52,8 @@ jobs:
             ~/.android/avd/*
             ~/.android/adb*
           key: avd-android-tv-34-x86-tv_1080p
+      # The emulator stays on API 34 on purpose: both TVs run Android 14. The build targets 36 (Play's minimum);
+      # move this to 36 when a TV gets Android 16.
       - name: Create the AVD and its snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
