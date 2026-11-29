@@ -7,7 +7,8 @@
     "org.droidtv.aurora",
     "org.droidtv.multiview",
     "org.droidtv.sunrise",
-    "com.omni.ssutv.eu"
+    "com.omni.ssutv.eu",
+    "com.mitv.gallery"
   ],
   "app_button_scancode": 801,
   "app_keys": [

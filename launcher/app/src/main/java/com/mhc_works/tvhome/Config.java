@@ -12,6 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -24,6 +25,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -274,14 +276,16 @@ final class Config {
                 Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState()));
     }
 
-    /** Reads a bundled asset by name; AssetManager::open fits. */
+    /** Opens a bundled asset by file name; in the app it is the asset manager's open under profiles/. */
     interface AssetOpener {
         InputStream open(String name) throws IOException;
     }
 
+    // shortcut: exact Build.MODEL match, a renamed or new model gets no profile; upgrade to a model-to-file list
+    // once a third TV needs it.
     /** The profile file for a TV model: "Philips Google TV TA5" is philips_google_tv_ta5.json; null for none. */
     static String profileFileName(String model) {
-        String name = model == null ? "" : model.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "_")
+        String name = model == null ? "" : model.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_")
                 .replaceAll("^_|_$", "");
         return name.isEmpty() ? null : name + ".json";
     }
@@ -292,13 +296,24 @@ final class Config {
         if (name == null) return null;
         try (InputStream in = assets.open(name)) {
             return parse(in);
-        } catch (Exception e) {
-            return null;   // no profile for this model (or an unreadable one): config.xml's defaults stand
+        } catch (IOException e) {
+            return null;   // no profile file for this model: config.xml's defaults stand
+        } catch (JSONException e) {
+            Log.w(TAG, "ignoring profile " + name + ": " + e.getMessage());
+            return null;
         }
     }
 
-    static JSONObject profile(Context ctx) {
-        return profile(Build.MODEL, name -> ctx.getAssets().open("profiles/" + name));
+    private static JSONObject deviceProfile;
+    private static boolean deviceProfileLoaded;
+
+    /** The profile of this TV, parsed once per process (Build.MODEL does not change). Callers must not change it. */
+    static synchronized JSONObject profile(Context ctx) {
+        if (!deviceProfileLoaded) {
+            deviceProfile = profile(Build.MODEL, name -> ctx.getAssets().open("profiles/" + name));
+            deviceProfileLoaded = true;
+        }
+        return deviceProfile;
     }
 
     /** input_sources from the JSON when it has the key, else the fallback. */
@@ -646,7 +661,7 @@ final class Config {
     }
 
     private static JSONObject parse(InputStream in) throws IOException, JSONException {
-        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         byte[] buf = new byte[4096];
         for (int n; (n = in.read(buf)) > 0; ) bytes.write(buf, 0, n);
         String text = new String(bytes.toByteArray(), StandardCharsets.UTF_8);

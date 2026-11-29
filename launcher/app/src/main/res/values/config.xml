@@ -205,6 +205,11 @@
          before the front one, and back) need no accessibility helper and the usage access. A listed app that is
          not installed leaves the button doing nothing. Leave empty to omit. -->
     <string-array name="app_keys" translatable="false">
+        <item>scan:801:apps</item>
+        <!-- The App button's long press opens the Last apps panel, its double press switches to the previous app
+             (Settings > Remote buttons changes both, Reset brings them back). -->
+        <item>hold:scan:801:lastapps</item>
+        <item>double:scan:801:prevapp</item>
     </string-array>
 
     <!-- The scancode this remote's App button sends. app_keys entries and Settings speak of 801 (the Philips TA5's), so a
