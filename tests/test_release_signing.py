@@ -89,15 +89,24 @@ class ReleaseSigningTest(unittest.TestCase):
             props = "".join(form.format(n=n) + "\n" for n in NAMES)
             self.assertEqual(self.throwaway(props=props), BOTH, form)
 
-    def test_the_bundle_resign_task_cannot_skip_and_verifies(self):
-        task = GRADLE[GRADLE.index("'signReleaseBundleWithUploadKey'"):GRADLE.index("finalizedBy resign")]
+    def test_a_run_that_builds_the_bundle_signs_with_the_upload_key(self):
+        # Play rejected a bundle that was repacked and signed again after Android Gradle built it: the bundle must be
+        # signed by Android Gradle itself, with the upload key whenever the run builds a bundle.
+        self.assertIn("def releaseKey = bundleRequested ? keyFiles.upload : keyFiles.appSigning", GRADLE)
+        self.assertIn("taskNames.any { it.toLowerCase().contains('bundle') }", GRADLE)
+        signing = GRADLE[GRADLE.index("signingConfigs {"):GRADLE.index("buildTypes")]
+        self.assertIn("def k = releaseKey", signing)
+        for repack in ("ant.zip", "-signedjar", "Files.move"):
+            self.assertNotIn(repack, GRADLE)
+
+    def test_the_bundle_check_cannot_skip_and_verifies_the_upload_key(self):
+        task = GRADLE[GRADLE.index("'verifyReleaseBundleUploadKey'"):GRADLE.index("finalizedBy verify")]
         self.assertNotIn("onlyIf", task)
-        self.assertIn("-verify", task)
         # A bare -verify exits 0 for an unsigned jar and for the wrong key: it must check alias and output.
         self.assertIn("'-strict'", task)
         self.assertIn("keyFiles.upload.alias", task.split("'-verify'")[1])
         self.assertIn("jar verified.", task)
-        self.assertIn("temporaryDir", task)
+        self.assertIn("aab.delete()", task)
 
     def test_a_half_configured_pair_is_replaced_whole(self):
         self.assertEqual(self.throwaway(props="TVHOME_UPLOAD_KEYSTORE_PATH=/a/upload.jks\n"), BOTH)

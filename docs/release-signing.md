@@ -59,11 +59,13 @@ launcher/build-and-install.sh --tv <name>     # APK for a TV, signed with the ap
 ```
 
 The APK (`assembleRelease`) needs the two app signing settings, the bundle (`bundleRelease`) the two upload settings.
-A release task without its pair stops and names the missing settings and the file they belong to; one Gradle run
-asking for both needs all four. No pointing the settings at the other key before an upload.
-The bundle step has no skip: a missing upload pair, a failed `jarsigner`, or a bundle that `jarsigner -verify`
-does not find signed with the upload key, fails the build
-and leaves no `.aab` at that path. Do not run a release build with Gradle's `--info` or `--debug`: its log can show the environment
+Android Gradle signs the APK and the bundle of one run with the same key, and Play rejects a bundle that was repacked
+and signed again afterwards. So a run that builds the bundle signs everything with the upload key (its APK, as in
+`launcher/check.sh` and CI, only feeds the size gate and is not for a TV), and a run without it, as
+`build-and-install.sh`, signs the APK with the app signing key. A release task without its pair stops and names the
+missing settings and the file they belong to. No pointing the settings at the other key before an upload.
+After the bundle, `jarsigner -verify` checks that it carries the upload key; when it does not, the build fails and
+leaves no `.aab` at that path. Do not run a release build with Gradle's `--info` or `--debug`: its log can show the environment
 of the signing step.
 
 A TV that holds the older debug-signed app must have it backed up and removed once, then the new one installed and set
