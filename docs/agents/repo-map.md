@@ -11,7 +11,7 @@ Paths move: when this table and the tree disagree, the tree is right, and the ta
 | `themes/` | `default/` and the theme guide; the keys are in `themes/README.md`. |
 | `tvs/` | One folder per TV (`tvs/<name>/config.json`: address and profile). Only `template.json` and the README are tracked; the rest is git-ignored. |
 | `tests/` | Python `unittest` suite: the tools against fake TVs, resources, locales, switches, docs. |
-| `docs/` | `release-signing.md` (the upload key and the app signing key), `TROUBLESHOOTING.md`, `REMOTE.md`, `modules.md` and `specs/` (module cards), `switches.md`, `settings-layout-spec.md`, feature notes (`sky.md`, `app-library.md`, `watch-next.md`), `adr/`, `workflows/`, `agents/`. |
+| `docs/` | `release-signing.md` (the upload key and the app signing key; `play-store/` holds the store listing its Play checklist fills in: German texts, icon, feature graphic, banner, screenshots), `TROUBLESHOOTING.md`, `REMOTE.md`, `modules.md` and `specs/` (module cards), `switches.md`, `settings-layout-spec.md`, feature notes (`sky.md`, `app-library.md`, `watch-next.md`), `adr/`, `workflows/`, `agents/`. |
 | `GLOSSARY.md`, `CODING_STANDARDS.md` | The project's words, to use in names; the judgement calls a reviewer applies to a launcher change (`code-review` skill). |
 | `.claude/skills/tv-deploy/` | Build, install and verify on a TV. |
 | `.github/workflows/ci.yml` | Python tests, launcher build, APK size gate. |
