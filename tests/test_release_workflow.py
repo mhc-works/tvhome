@@ -78,5 +78,13 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertNotRegex(WORKFLOW, r"(?i)(password|keystore_base64|json\w*):\s*[\"']?(?!\$\{\{)[A-Za-z0-9+/=]{12,}")
 
 
+    def test_the_workflows_install_the_platform_the_build_compiles_against(self):
+        # A compileSdk change must reach every workflow that installs the platform, or the release run fails.
+        compile_sdk = re.search(r"^\s*compileSdk (\d+)", (ROOT / "launcher" / "app" / "build.gradle").read_text(),
+                                re.MULTILINE).group(1)
+        for workflow_name in ("release.yml", "ci.yml"):
+            workflow_text = (ROOT / ".github" / "workflows" / workflow_name).read_text()
+            self.assertIn(f"platforms;android-{compile_sdk} ", workflow_text, workflow_name)
+
 if __name__ == "__main__":
     unittest.main()
