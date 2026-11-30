@@ -1343,7 +1343,8 @@ public final class SettingsActivity extends Activity {
         try (OutputStream out = uri != null ? getContentResolver().openOutputStream(uri, "wt")
                 : file == null ? null : new java.io.FileOutputStream(file)) {
             if (out == null) throw new IOException("no destination");
-            out.write(SettingsBackup.export(UserSettings.read(this)).getBytes(StandardCharsets.UTF_8));
+            String backup = SettingsBackup.export(UserSettings.read(this), choices().getAll());
+            out.write(backup.getBytes(StandardCharsets.UTF_8));
         } catch (IOException | JSONException | RuntimeException e) {
             Toast.makeText(this, R.string.settings_export_failed, Toast.LENGTH_LONG).show();
             return;
@@ -1369,7 +1370,8 @@ public final class SettingsActivity extends Activity {
         }
         try {
             SettingsBackup.Parsed parsed = SettingsBackup.parse(text);
-            SettingsBackup.Preview preview = SettingsBackup.preview(UserSettings.read(this), parsed);
+            SettingsBackup.Preview preview =
+                    SettingsBackup.preview(UserSettings.read(this), choices().getAll(), parsed);
             confirmImport(parsed, preview);
         } catch (SettingsBackup.Invalid e) {
             Toast.makeText(this, e.newer ? R.string.settings_import_newer : R.string.settings_import_invalid,
@@ -1394,10 +1396,26 @@ public final class SettingsActivity extends Activity {
         dialog()
                 .setTitle(R.string.settings_import)
                 .setMessage(message)
-                .setPositiveButton(R.string.settings_import_apply, (d, w) -> changed(UserSettings.edit(this,
-                        root -> SettingsBackup.apply(root, parsed))))
+                .setPositiveButton(R.string.settings_import_apply, (d, w) -> changed(restore(parsed)))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private boolean restore(SettingsBackup.Parsed parsed) {
+        if (!UserSettings.edit(this, root -> SettingsBackup.apply(root, parsed))) return false;
+        for (Map.Entry<ConfigKey<?>, Object> e : SettingsBackup.prefsValues(parsed).entrySet()) {
+            putParsed(e.getKey(), e.getValue());
+        }
+        return true;
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> void putParsed(ConfigKey<T> key, Object value) {
+        UserSettings.put(this, key, (T) value);
+    }
+
+    private SharedPreferences choices() {
+        return getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
     }
 
     @Override

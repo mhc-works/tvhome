@@ -49,7 +49,7 @@ public class InternetKeysTest {
         JSONObject root = UserSettings.decode("");
         root.getJSONObject("config").put(InternetKeys.OMDB, "OMDBSECRET").put(InternetKeys.TMDB, "TMDBSECRET")
                 .put("columns", 5);
-        String text = SettingsBackup.export(root);
+        String text = SettingsBackup.export(root, java.util.Map.of());
         assertFalse(text.contains("OMDBSECRET"));
         assertFalse(text.contains("TMDBSECRET"));
         assertFalse(text.contains(InternetKeys.OMDB));

@@ -186,8 +186,8 @@ public class ConfigKeysTest {
         for (ConfigKey<?> key : ConfigKeys.all()) config.put(key.name, sample(key));
         JSONObject root = new JSONObject().put("version", UserSettings.VERSION).put(UserSettings.CONFIG, config)
                 .put(UserSettings.HIDDEN, new JSONArray());
-        JSONObject written = new JSONObject(SettingsBackup.export(root)).getJSONObject("config");
-        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(root));
+        JSONObject written = new JSONObject(SettingsBackup.export(root, Map.of())).getJSONObject("config");
+        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(root, Map.of()));
         for (ConfigKey<?> key : ConfigKeys.all()) {
             assertEquals(key.name, key.backedUp(), written.has(key.name));
             assertEquals(key.name, key.backedUp(), parsed.config.has(key.name));
@@ -209,6 +209,15 @@ public class ConfigKeysTest {
             case OBJECT: return new JSONObject();
             case OBJECTS: return new JSONArray("[{}]");
             default: return key == ConfigKeys.BACKGROUND_COLOR ? "#000000" : "x";
+        }
+    }
+
+    @Test public void aKeyKeptInPrefsHasAShapeSharedPreferencesCanHold() {
+        // UserSettings.put writes a prefs key as a boolean, an int or a string; a backup restores it the same way.
+        for (ConfigKey<?> key : ConfigKeys.all()) {
+            if (!key.inPrefs()) continue;
+            assertTrue(key.name, key.shape == ConfigKey.Shape.BOOL || key.shape == ConfigKey.Shape.INT
+                    || key.shape == ConfigKey.Shape.STRING);
         }
     }
 }
