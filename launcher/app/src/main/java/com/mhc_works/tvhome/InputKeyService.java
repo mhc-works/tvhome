@@ -81,7 +81,8 @@ public class InputKeyService extends AccessibilityService {
         }
         // live_tv_banner, off by default: content changes of the Live TV app only, and nothing while unset or
         // before the viewer agreed to a consent that named the banner (KeyConsent), whatever the profile says.
-        LiveTvBanner.Ids asked = LiveTvBanner.ids(config.get(ConfigKeys.LIVE_TV_BANNER), config.get(ConfigKeys.LIVE_TV_PACKAGE));
+        LiveTvBanner.Ids asked = LiveTvBanner.ids(config.get(ConfigKeys.LIVE_TV_BANNER),
+                config.get(ConfigKeys.LIVE_TV_PACKAGE));
         bannerIds = KeyConsent.mayReadBanner(asked != null, KeyConsent.agreedBanner(this)) ? asked : null;
         AccessibilityServiceInfo info = getServiceInfo();
         if (info == null) return;

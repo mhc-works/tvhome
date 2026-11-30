@@ -38,7 +38,6 @@ import java.nio.charset.StandardCharsets;
 import java.text.Collator;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -583,8 +582,9 @@ public final class SettingsActivity extends Activity {
 
     private List<KeyMappings.Mapping> mappings() {
         Config cfg = Config.load(this);
-        return KeyMappings.withShipped(KeyMappings.from(cfg.get(ConfigKeys.APP_KEYS), cfg.get(ConfigKeys.INPUT_KEY_KEYCODES), settingsForms(cfg),
-                cfg.get(ConfigKeys.SETTINGS_KEY_PANEL), KeyEvent::keyCodeFromString), shippedMappings());
+        return KeyMappings.withShipped(KeyMappings.from(cfg.get(ConfigKeys.APP_KEYS),
+                cfg.get(ConfigKeys.INPUT_KEY_KEYCODES), settingsForms(cfg), cfg.get(ConfigKeys.SETTINGS_KEY_PANEL),
+                KeyEvent::keyCodeFromString), shippedMappings());
     }
 
     private List<KeyMappings.Mapping> holds() {

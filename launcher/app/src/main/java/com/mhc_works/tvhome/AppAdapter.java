@@ -135,8 +135,9 @@ public class AppAdapter extends CardRow.Adapter<AppAdapter.Holder> {
             if (card != null && !card.component.equals(component)) continue;   // the card stands in for this tile
             // Same cleaner as the card prompt: an app label with a bidi override or line separator must not
             // redraw the tile name as something else (https://github.com/Gathin23/cleanyourtv/issues/117).
-            String label = card != null ? card.label : Cards.cleanLabel(
-                    cfg.get(ConfigKeys.APP_LABELS).containsKey(pkg) ? cfg.get(ConfigKeys.APP_LABELS).get(pkg) : String.valueOf(ri.loadLabel(pm)), pkg);
+            String own = cfg.get(ConfigKeys.APP_LABELS).get(pkg);
+            String label = card != null ? card.label
+                    : Cards.cleanLabel(own != null ? own : String.valueOf(ri.loadLabel(pm)), pkg);
             if (!seen.add(pkg + '\n' + label)) continue;
             Drawable banner = bundledBanner(ctx, cfg.get(ConfigKeys.APP_BANNERS).get(pkg));
             if (banner == null) banner = loadBanner(ctx, pm, ri);

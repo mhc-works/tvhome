@@ -115,8 +115,8 @@ public class HomeKeyService extends AccessibilityService {
         RemoteKeys.applyKeyFilter(this, config.get(ConfigKeys.KEY_FILTER));
         stockHome.clear();
         stockHomePackage = config.get(ConfigKeys.STOCK_HOME_REDIRECT);
-        if (!config.get(ConfigKeys.STOCK_HOME_REDIRECT).isEmpty()) {
-            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(config.get(ConfigKeys.STOCK_HOME_REDIRECT));
+        if (!stockHomePackage.isEmpty()) {
+            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(stockHomePackage);
             for (ResolveInfo ri : getPackageManager().queryIntentActivities(home, PackageManager.MATCH_DISABLED_COMPONENTS)) {
                 stockHome.add(ri.activityInfo.name);
             }
@@ -125,8 +125,9 @@ public class HomeKeyService extends AccessibilityService {
         // those open Live TV on purpose at boot.
         String openOnStart = config.get(ConfigKeys.OPEN_ON_START_CHOICE)
                 ? Config.read(this, ConfigKeys.OPEN_ON_START) : "";
-        powerOnLiveTv = config.get(ConfigKeys.POWER_ON_HOME) && !config.get(ConfigKeys.BOOT_TO_LIVE_TV) && !config.get(ConfigKeys.LIVE_TV_PACKAGE).equals(openOnStart)
-                ? config.get(ConfigKeys.LIVE_TV_PACKAGE) : "";
+        String liveTv = config.get(ConfigKeys.LIVE_TV_PACKAGE);
+        powerOnLiveTv = config.get(ConfigKeys.POWER_ON_HOME) && !config.get(ConfigKeys.BOOT_TO_LIVE_TV)
+                && !liveTv.equals(openOnStart) ? liveTv : "";
         if (!powerOnLiveTv.isEmpty()) {
             armPowerOnHome();
         } else if (screenOnReceiver != null) {

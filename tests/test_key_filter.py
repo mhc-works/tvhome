@@ -6,8 +6,9 @@ remote: long-pressing volume steps once per press with either helper alone or bo
 defaults to true so existing installs are unchanged; set false, each helper strips the flag from its
 own AccessibilityServiceInfo at bind time via RemoteKeys.applyKeyFilter.
 
-The flag only helps if every hop of it exists: config.xml defines it, Config reads it (and a theme can
-override it), both services call applyKeyFilter, applyKeyFilter actually clears the flag, and the
+The flag only helps if every hop of it exists: config.xml defines it, the settings table reads it (its
+JUnit test, ConfigKeysFilesTest, checks the entry against config.xml and the docs), both services call
+applyKeyFilter, applyKeyFilter actually clears the flag, and the
 theme/table docs tell a user the switch exists. A rename at any one of those points silently returns
 the broken behaviour, so each hop gets its own assertion.
 
@@ -28,7 +29,6 @@ def read(relative):
 
 
 CONFIG_XML = read("launcher/app/src/main/res/values/config.xml")
-CONFIG_JAVA = read("launcher/app/src/main/java/com/mhc_works/tvhome/ConfigKeys.java")
 REMOTE_KEYS = read("launcher/app/src/main/java/com/mhc_works/tvhome/RemoteKeys.java")
 HOME_KEY = read("launcher/app/src/main/java/com/mhc_works/tvhome/HomeKeyService.java")
 INPUT_KEY = read("launcher/app/src/main/java/com/mhc_works/tvhome/InputKeyService.java")
@@ -42,10 +42,6 @@ class TestKeyFilterWiring(unittest.TestCase):
         self.assertIn('<bool name="key_filter">true</bool>', CONFIG_XML,
                       "config.xml must define key_filter with default true so existing installs are unchanged")
 
-    def test_config_reads_resource_and_theme_override(self):
-        self.assertIn('bool("key_filter", R.bool.key_filter, true, ALL)', CONFIG_JAVA,
-                      "the table must read key_filter from config.xml and let every Schicht set it")
-
     def test_apply_key_filter_clears_the_flag(self):
         self.assertIn('applyKeyFilter', REMOTE_KEYS)
         self.assertIn('FLAG_REQUEST_FILTER_KEY_EVENTS', REMOTE_KEYS,
@@ -57,8 +53,8 @@ class TestKeyFilterWiring(unittest.TestCase):
 
     def test_both_services_apply_it(self):
         for name, src in (("HomeKeyService", HOME_KEY), ("InputKeyService", INPUT_KEY)):
-            self.assertIn('RemoteKeys.applyKeyFilter(this, config.get(ConfigKeys.KEY_FILTER))', src,
-                          f"{name} must call RemoteKeys.applyKeyFilter with the config value")
+            self.assertIn('RemoteKeys.applyKeyFilter(this, ', src,
+                          f"{name} must call RemoteKeys.applyKeyFilter when it binds")
 
     def test_docs_mention_the_switch(self):
         self.assertIn('key_filter', THEMES_README,

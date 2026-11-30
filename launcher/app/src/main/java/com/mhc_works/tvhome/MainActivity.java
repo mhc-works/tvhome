@@ -2053,7 +2053,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
     private void showAppLibrary() {
         if (appLibrary != null) appLibrary.close();
         if (openPopup != null) openPopup.dismiss();
-        appLibrary = new AppLibraryDialog(this, animations, reducedMotion, cfg.get(ConfigKeys.APP_LIBRARY_SELECTION), cfg.get(ConfigKeys.LIBRARY_OK_OPENS), this::inAppsTab, () -> reload(true), () -> {
+        appLibrary = new AppLibraryDialog(this, animations, reducedMotion, cfg.get(ConfigKeys.APP_LIBRARY_SELECTION),
+                cfg.get(ConfigKeys.LIBRARY_OK_OPENS), this::inAppsTab, () -> reload(true), () -> {
             appLibrary = null;
             openPopup = null;
             btnSettings.requestFocus();
@@ -2580,7 +2581,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
                 // Inputs hidden in the TV's Settings > Inputs stay out of the menu too.
                 if (!info.isPassthroughInput() || info.isHidden(this)) continue;
                 // input_sources can leave out ports the board reports but the set does not have ("HW8=-").
-                if (Integer.valueOf(-1).equals(TvInputs.mappedSource(cfg.get(ConfigKeys.INPUT_SOURCES), info.getId()))) continue;
+                Integer source = TvInputs.mappedSource(cfg.get(ConfigKeys.INPUT_SOURCES), info.getId());
+                if (Integer.valueOf(-1).equals(source)) continue;
                 // A CEC device's row is added with its port, below.
                 if (info.getParentId() != null && inputIds.contains(info.getParentId())) continue;
                 CharSequence l = info.loadLabel(this);
@@ -2787,7 +2789,9 @@ public class MainActivity extends Activity implements CardRow.Listener {
         PopupWindow popup = flatPopup(panel, (int) (200 * density));
         addSettingsMenuRow(rows, popup, getString(R.string.launcher_settings), () -> SettingsActivity.open(this));
         if (moduleCards) addSettingsMenuRow(rows, popup, getString(R.string.module_cards), this::showModuleCards);
-        if (cfg.get(ConfigKeys.APP_LIBRARY)) addSettingsMenuRow(rows, popup, getString(R.string.app_library), this::showAppLibrary);
+        if (cfg.get(ConfigKeys.APP_LIBRARY)) {
+            addSettingsMenuRow(rows, popup, getString(R.string.app_library), this::showAppLibrary);
+        }
         sidePanel(popup, panel, getString(R.string.settings));
         rows.getChildAt(0).requestFocus();
     }

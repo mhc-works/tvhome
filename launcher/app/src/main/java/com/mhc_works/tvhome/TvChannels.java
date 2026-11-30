@@ -243,7 +243,8 @@ final class TvChannels {
     static List<Intent> launchIntents(Config cfg, Channel channel) {
         Uri uri = TvContract.buildChannelUri(channel.id);
         List<Intent> out = new ArrayList<>();
-        if (!cfg.get(ConfigKeys.LIVE_TV_PACKAGE).isEmpty()) out.add(TvInputs.view(uri).setPackage(cfg.get(ConfigKeys.LIVE_TV_PACKAGE)));
+        String liveTv = cfg.get(ConfigKeys.LIVE_TV_PACKAGE);
+        if (!liveTv.isEmpty()) out.add(TvInputs.view(uri).setPackage(liveTv));
         out.add(TvInputs.view(uri));
         return out;
     }

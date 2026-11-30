@@ -105,9 +105,13 @@ final class AppChoices {
 
     /** Hides what the theme presets and has not been preset before; saves only when there is something new. */
     static void applyPresets(Context ctx) {
+        JSONObject profile = Config.profile(ctx), theme = Config.theme(ctx);
+        if (profile == null && theme == null) return;
         List<String> applied = Config.read(ctx, ConfigKeys.APP_PRESETS_APPLIED);
         List<String> add = new ArrayList<>();
-        for (Row row : Row.values()) add.addAll(presets(row, Config.read(ctx, row.presets), applied));
+        for (Row row : Row.values()) {
+            add.addAll(presets(row, ConfigKeys.resolve(row.presets, null, profile, theme, null), applied));
+        }
         if (add.isEmpty()) return;
         UserSettings.edit(ctx, root -> {
             List<HiddenItems.Item> items = HiddenItems.decode(root.optJSONArray(UserSettings.HIDDEN));

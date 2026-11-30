@@ -69,7 +69,8 @@ final class WallpaperPlayer {
         interval = config.get(ConfigKeys.WALLPAPER_ROTATION_MINUTES) * 60_000L;
         bitmapConfig = config.get(ConfigKeys.WALLPAPER_TRUE_COLOR) ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
         // The dim is painted into the picture (decode), so no full-screen shade layer is drawn on every frame.
-        dimColor = config.get(ConfigKeys.WALLPAPER_DIM) > 0 ? (config.get(ConfigKeys.WALLPAPER_DIM) * 255 / 100) << 24 : 0;
+        int dim = config.get(ConfigKeys.WALLPAPER_DIM);
+        dimColor = dim > 0 ? (dim * 255 / 100) << 24 : 0;
         order = config.get(ConfigKeys.WALLPAPER_ORDER);
         preferences = context.getSharedPreferences("wallpaper_rotation", Context.MODE_PRIVATE);
         moods = config.get(ConfigKeys.WALLPAPER_MOODS);

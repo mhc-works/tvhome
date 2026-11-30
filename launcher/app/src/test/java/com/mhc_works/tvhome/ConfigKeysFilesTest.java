@@ -29,7 +29,7 @@ import static org.junit.Assert.assertTrue;
 public class ConfigKeysFilesTest {
     private static final File CONFIG_XML = new File("src/main/res/values/config.xml");
     private static final File THEMES_README = new File("../../themes/README.md");
-    /** config.xml lines a build sets that are not Schlüssel; docs/sky.md documents them, and no theme moves the sun. */
+    /** config.xml lines a build sets that are no Schlüssel; docs/sky.md documents them (no theme moves the sun). */
     private static final Set<String> NOT_KEYS = new TreeSet<>(Arrays.asList("latitude", "longitude"));
     /** Rows of the Keys table that are no Schlüssel: the tools' own TV file, and API keys (InternetKeys). */
     private static final Set<String> NOT_IN_TABLE = new TreeSet<>(Arrays.asList("tv_host", "channels", "tmdb_api_key"));
@@ -146,6 +146,11 @@ public class ConfigKeysFilesTest {
                         && !key.allowedIn(ConfigKey.PROFILE) && !key.allowedIn(ConfigKey.VIEWER));
             }
         }
+    }
+
+    @Test public void theSkysPlaceIsNoKey() {
+        // docs/sky.md: the place is a build setting; a theme, profile or viewer cannot move the sun.
+        for (String name : NOT_KEYS) assertTrue(name + " is a key now", ConfigKeys.named(name) == null);
     }
 
     @Test public void theFilesAreWhereTheTestLooks() throws Exception {

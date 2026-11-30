@@ -89,7 +89,8 @@ final class ConfigKeys {
     /** Scancodes are a build's business: a theme cannot know the remote (config.xml only). */
     static final ConfigKey<int[]> SETTINGS_KEY_SCANCODES =
             ints("settings_key_scancodes", R.array.settings_key_scancodes, XML);
-    static final ConfigKey<Boolean> SETTINGS_KEY_PANEL = bool("settings_key_panel", R.bool.settings_key_panel, true, TV);
+    static final ConfigKey<Boolean> SETTINGS_KEY_PANEL =
+            bool("settings_key_panel", R.bool.settings_key_panel, true, TV);
     /** Vendor Settings screens tried when nothing answers the standard action; each needs a manifest query. */
     static final ConfigKey<List<String>> SETTINGS_FALLBACK_COMPONENTS =
             strings("settings_fallback_components", R.array.settings_fallback_components, XML);
@@ -114,8 +115,8 @@ final class ConfigKeys {
     static final ConfigKey<Boolean> SHOW_NETWORK_PILL = bool("show_network_pill", R.bool.show_network_pill, true, TV);
     static final ConfigKey<String> VPN_APP = string("vpn_app", R.string.vpn_app, TV);
     static final ConfigKey<Boolean> SHOW_STATS = bool("show_stats", R.bool.show_stats, false, TV);
-    static final ConfigKey<Integer> BACKGROUND_COLOR = add(new ConfigKey<>("background_color", ConfigKey.Shape.STRING, 0,
-            0xFF000000, 0, 0, PROFILE_THEME_VIEWER | BACKED_UP, ConfigKeys::color));
+    static final ConfigKey<Integer> BACKGROUND_COLOR = add(new ConfigKey<>("background_color",
+            ConfigKey.Shape.STRING, 0, 0xFF000000, 0, 0, PROFILE_THEME_VIEWER | BACKED_UP, ConfigKeys::color));
     static final ConfigKey<Integer> SKY_INTENSITY = integer("sky_intensity", R.integer.sky_intensity, 0, 0, 100, TV);
     static final ConfigKey<Boolean> OPEN_ON_START_CHOICE =
             bool("open_on_start_choice", R.bool.open_on_start_choice, false, ALL);

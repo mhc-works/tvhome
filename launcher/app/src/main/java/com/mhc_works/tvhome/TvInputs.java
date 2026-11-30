@@ -120,7 +120,8 @@ final class TvInputs {
             out.add(new Intent(cfg.get(ConfigKeys.INPUT_ACTION)).putExtra("input", source.intValue())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
-        if (input.isTuner() && !cfg.get(ConfigKeys.LIVE_TV_PACKAGE).isEmpty()) out.add(view(cfg, uri).setPackage(cfg.get(ConfigKeys.LIVE_TV_PACKAGE)));
+        String liveTv = cfg.get(ConfigKeys.LIVE_TV_PACKAGE);
+        if (input.isTuner() && !liveTv.isEmpty()) out.add(view(cfg, uri).setPackage(liveTv));
         out.add(view(cfg, uri));
         if (!cfg.get(ConfigKeys.INPUT_ACTION).isEmpty()) {
             out.add(new Intent(cfg.get(ConfigKeys.INPUT_ACTION)).setDataAndType(uri, CHANNEL_MIME)
