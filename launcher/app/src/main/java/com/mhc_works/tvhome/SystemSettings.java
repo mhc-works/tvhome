@@ -36,7 +36,7 @@ final class SystemSettings {
      *  MainActivity's Settings menu offers it as "Native settings" while one is installed. */
     static Intent vendorIntent(Context context) {
         PackageManager pm = context.getPackageManager();
-        for (String value : context.getResources().getStringArray(R.array.settings_fallback_components)) {
+        for (String value : Config.read(context, ConfigKeys.SETTINGS_FALLBACK_COMPONENTS)) {
             ComponentName component = ComponentName.unflattenFromString(value);
             if (component == null) continue;
             // Explicit resolveActivity() always succeeds, so check the package exists instead.

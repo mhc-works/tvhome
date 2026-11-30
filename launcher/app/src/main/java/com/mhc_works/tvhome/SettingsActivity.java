@@ -297,7 +297,7 @@ public final class SettingsActivity extends Activity {
         hubPane.setAlpha(1f);
         hubPane.setTranslationX(0f);
         hubPane.setVisibility(toHub ? View.VISIBLE : View.GONE);
-        boolean animate = way != 0 && Config.load(this).animations;
+        boolean animate = way != 0 && Config.load(this).get(ConfigKeys.ANIMATIONS);
         if (!animate || (toHub && hubWas)) {
             pose(toHub);
             return;
@@ -455,7 +455,7 @@ public final class SettingsActivity extends Activity {
         }
         stopAnimations();
         pose(true);
-        if (!Config.load(this).animations) return;
+        if (!Config.load(this).get(ConfigKeys.ANIMATIONS)) return;
         pageContent.setAlpha(0f);
         anim(pageContent, View.ALPHA, PREVIEW_ALPHA, 0, HUB_MS * 2, null, null);
     }
@@ -583,18 +583,18 @@ public final class SettingsActivity extends Activity {
 
     private List<KeyMappings.Mapping> mappings() {
         Config cfg = Config.load(this);
-        return KeyMappings.withShipped(KeyMappings.from(cfg.appKeys, cfg.inputKeycodes, settingsForms(cfg),
-                cfg.settingsKeyPanel, KeyEvent::keyCodeFromString), shippedMappings());
+        return KeyMappings.withShipped(KeyMappings.from(cfg.get(ConfigKeys.APP_KEYS), cfg.get(ConfigKeys.INPUT_KEY_KEYCODES), settingsForms(cfg),
+                cfg.get(ConfigKeys.SETTINGS_KEY_PANEL), KeyEvent::keyCodeFromString), shippedMappings());
     }
 
     private List<KeyMappings.Mapping> holds() {
         Config cfg = Config.load(this);
-        return KeyMappings.holds(cfg.appKeys, settingsForms(cfg), KeyEvent::keyCodeFromString);
+        return KeyMappings.holds(cfg.get(ConfigKeys.APP_KEYS), settingsForms(cfg), KeyEvent::keyCodeFromString);
     }
 
     /** The double press of the App button; the other buttons have none. */
     private List<KeyMappings.Mapping> doubles() {
-        return KeyMappings.doubles(Config.load(this).appKeys);
+        return KeyMappings.doubles(Config.load(this).get(ConfigKeys.APP_KEYS));
     }
 
     private List<KeyMappings.Mapping> shippedHolds() {
@@ -606,8 +606,7 @@ public final class SettingsActivity extends Activity {
     }
 
     private List<String> shippedEntries() {
-        List<String> configXml = Arrays.asList(getResources().getStringArray(R.array.app_keys));
-        return Config.shippedAppKeys(Config.profile(this), configXml);
+        return Config.shipped(this, ConfigKeys.APP_KEYS);
     }
 
     /** Which press of a button an action page edits. */
@@ -617,13 +616,14 @@ public final class SettingsActivity extends Activity {
     private List<KeyMappings.Mapping> shippedMappings() {
         Config cfg = Config.load(this);
         return KeyMappings.from(shippedEntries(),
-                getResources().getIntArray(R.array.input_key_keycodes), settingsForms(cfg), cfg.settingsKeyPanel,
+                Config.shipped(this, ConfigKeys.INPUT_KEY_KEYCODES), settingsForms(cfg),
+                cfg.get(ConfigKeys.SETTINGS_KEY_PANEL),
                 KeyEvent::keyCodeFromString);
     }
 
     private int[] settingsForms(Config cfg) {
-        return KeyMappings.settingsForms(getResources().getIntArray(R.array.settings_key_scancodes),
-                cfg.settingsKeycodes);
+        return KeyMappings.settingsForms(cfg.get(ConfigKeys.SETTINGS_KEY_SCANCODES),
+                cfg.get(ConfigKeys.SETTINGS_KEY_KEYCODES));
     }
 
     private String keyLabel(int code) {
@@ -824,15 +824,16 @@ public final class SettingsActivity extends Activity {
     private void saveMappings(List<KeyMappings.Mapping> next, List<KeyMappings.Mapping> nextHolds,
                               List<KeyMappings.Mapping> nextDoubles) {
         Config cfg = Config.load(this);
-        List<String> appKeys = KeyMappings.appKeys(next, nextHolds, settingsForms(cfg), cfg.settingsKeyPanel);
+        List<String> appKeys = KeyMappings.appKeys(next, nextHolds, settingsForms(cfg),
+                cfg.get(ConfigKeys.SETTINGS_KEY_PANEL));
         appKeys.addAll(KeyMappings.holdKeys(nextHolds, settingsForms(cfg)));
         appKeys.addAll(KeyMappings.doubleKeys(nextDoubles));
-        appKeys.addAll(KeyMappings.unlisted(cfg.appKeys, KeyEvent::keyCodeFromString));
-        int[] inputKeycodes = KeyMappings.keptInputKeycodes(cfg.inputKeycodes, next);
+        appKeys.addAll(KeyMappings.unlisted(cfg.get(ConfigKeys.APP_KEYS), KeyEvent::keyCodeFromString));
+        int[] inputKeycodes = KeyMappings.keptInputKeycodes(cfg.get(ConfigKeys.INPUT_KEY_KEYCODES), next);
         boolean saved = UserSettings.edit(this, root -> {
             JSONObject c = root.getJSONObject(UserSettings.CONFIG);
-            c.put("app_keys", UserSettings.json(appKeys));
-            c.put("input_key_keycodes", UserSettings.json(inputKeycodes));
+            UserSettings.put(c, ConfigKeys.APP_KEYS, appKeys);
+            UserSettings.put(c, ConfigKeys.INPUT_KEY_KEYCODES, inputKeycodes);
         });
         if (saved) markChanged();
         else Toast.makeText(this, R.string.settings_not_saved, Toast.LENGTH_LONG).show();
@@ -962,7 +963,7 @@ public final class SettingsActivity extends Activity {
 
     private void appsPage() {
         header(R.string.settings_apps, 0);
-        row(getString(R.string.columns_label), null, String.valueOf(Config.load(this).columns),
+        row(getString(R.string.columns_label), null, String.valueOf(Config.load(this).get(ConfigKeys.COLUMNS)),
                 () -> go(this::columnsPage));
         label(R.string.settings_hidden_apps);
         boolean any = false;
@@ -977,10 +978,10 @@ public final class SettingsActivity extends Activity {
 
     private void columnsPage() {
         header(R.string.columns_label, 0);
-        int current = Config.load(this).columns;
+        int current = Config.load(this).get(ConfigKeys.COLUMNS);
         for (int columns : COLUMNS) {
             row(String.valueOf(columns), null, columns == current ? CHECK : null, () -> {
-                getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).edit().putInt("columns", columns).apply();
+                UserSettings.put(this, ConfigKeys.COLUMNS, columns);
                 changed(true);
             });
         }
@@ -990,10 +991,10 @@ public final class SettingsActivity extends Activity {
         header(R.string.settings_tv, 0);
         Config cfg = Config.load(this);
         // Station logos come from raw.githubusercontent.com; the hint names the host (ADR 0002).
-        boolean logos = OnlineConsent.maySend(this, cfg.senderlogo);
+        boolean logos = OnlineConsent.maySend(this, cfg.get(ConfigKeys.SENDERLOGO));
         switchRow(getString(R.string.settings_senderlogo), getString(R.string.settings_senderlogo_hint),
-                logos, () -> onlineChanged(UserSettings.put(this, "senderlogo", !logos), !logos));
-        if (cfg.openOnStartChoice) {
+                logos, () -> onlineChanged(UserSettings.put(this, ConfigKeys.SENDERLOGO, !logos), !logos));
+        if (cfg.get(ConfigKeys.OPEN_ON_START_CHOICE)) {
             row(getString(R.string.open_on_start_label), null, openOnStartLabel(), () -> go(this::openOnStartPage));
         }
     }
@@ -1001,10 +1002,9 @@ public final class SettingsActivity extends Activity {
     /** Off, then every app with a TV entry point by name. Saved at once; it is read on the next boot. */
     private void openOnStartPage() {
         header(R.string.open_on_start_label, 0);
-        SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
-        String current = choices.getString(OpenOnStart.KEY, "");
+        String current = Config.read(this, ConfigKeys.OPEN_ON_START);
         row(getString(R.string.off), null, current.isEmpty() ? CHECK : null, () -> {
-            choices.edit().remove(OpenOnStart.KEY).apply();
+            UserSettings.put(this, ConfigKeys.OPEN_ON_START, null);
             changed(true);
         });
         PackageManager pm = getPackageManager();
@@ -1019,7 +1019,7 @@ public final class SettingsActivity extends Activity {
         for (String[] app : found) {
             row(app[0], null, app[1].equals(current) ? CHECK : null, () -> {
                 OpenOnStart.skipThisBoot(this);
-                choices.edit().putString(OpenOnStart.KEY, app[1]).apply();
+                UserSettings.put(this, ConfigKeys.OPEN_ON_START, app[1]);
                 changed(true);
             });
         }
@@ -1027,7 +1027,7 @@ public final class SettingsActivity extends Activity {
 
     /** The picked app's name, its package when it is gone. */
     private String openOnStartLabel() {
-        String pkg = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).getString(OpenOnStart.KEY, "");
+        String pkg = Config.read(this, ConfigKeys.OPEN_ON_START);
         if (pkg.isEmpty()) return getString(R.string.off);
         return appLabel(pkg);
     }
@@ -1088,7 +1088,7 @@ public final class SettingsActivity extends Activity {
         int current = WatchHistory.count(this);
         for (int count : WatchHistory.counts()) {
             row(String.valueOf(count), null, count == current ? CHECK : null,
-                    () -> changed(UserSettings.put(this, WatchHistory.COUNT_KEY, count)));
+                    () -> changed(UserSettings.put(this, ConfigKeys.WATCH_COUNT, count)));
         }
     }
 
@@ -1098,7 +1098,7 @@ public final class SettingsActivity extends Activity {
         for (int i = 0; i < WATCH_AGES.length; i++) {
             int days = WATCH_AGES[i];
             row(getString(WATCH_AGE_NAMES[i]), null, days == current ? CHECK : null,
-                    () -> changed(UserSettings.put(this, WatchHistory.MAX_AGE_KEY, days)));
+                    () -> changed(UserSettings.put(this, ConfigKeys.WATCH_MAX_AGE_DAYS, days)));
         }
     }
 
@@ -1112,39 +1112,39 @@ public final class SettingsActivity extends Activity {
     private void appearancePage() {
         header(R.string.settings_appearance, 0);
         Config cfg = Config.load(this);
-        SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
-        switchRow(getString(R.string.settings_animations), null, cfg.animations, () -> {
-            choices.edit().putBoolean("animations", !cfg.animations).putBoolean("advanced_effects", false).apply();
+        switchRow(getString(R.string.settings_animations), null, cfg.get(ConfigKeys.ANIMATIONS), () -> {
+            UserSettings.put(this, ConfigKeys.ANIMATIONS, !cfg.get(ConfigKeys.ANIMATIONS));
+            UserSettings.put(this, ConfigKeys.ADVANCED_EFFECTS, false);
             changed(true);
         });
-        boolean advancedOn = cfg.animations && cfg.advancedEffects;
+        boolean advancedOn = cfg.get(ConfigKeys.ANIMATIONS) && cfg.get(ConfigKeys.ADVANCED_EFFECTS);
         View effects = switchRow(getString(R.string.advanced_effects), getString(R.string.advanced_effects_warning),
-                advancedOn, !cfg.animations ? null : () -> {
+                advancedOn, !cfg.get(ConfigKeys.ANIMATIONS) ? null : () -> {
                     if (advancedOn) {
-                        choices.edit().putBoolean("advanced_effects", false).apply();
+                        UserSettings.put(this, ConfigKeys.ADVANCED_EFFECTS, false);
                         changed(true);
                     } else {
                         dialog()
                                 .setTitle(R.string.advanced_effects)
                                 .setMessage(R.string.advanced_effects_warning)
                                 .setPositiveButton(R.string.enable, (d, w) -> {
-                                    choices.edit().putBoolean("advanced_effects", true).apply();
+                                    UserSettings.put(this, ConfigKeys.ADVANCED_EFFECTS, true);
                                     changed(true);
                                 })
                                 .setNegativeButton(android.R.string.cancel, null)
                                 .show();
                     }
                 });
-        if (!cfg.animations) effects.setAlpha(0.5f);
+        if (!cfg.get(ConfigKeys.ANIMATIONS)) effects.setAlpha(0.5f);
         // Backdrops: TVmaze (TMDB with a key); the credit TVmaze's licence asks for sits on the switch.
         // A switch shows what is sent: on only once the viewer agreed (OnlineConsent).
-        boolean artwork = OnlineConsent.maySend(this, cfg.onlineArtwork);
+        boolean artwork = OnlineConsent.maySend(this, cfg.get(ConfigKeys.ONLINE_ARTWORK));
         switchRow(getString(R.string.settings_online_artwork), getString(R.string.settings_online_artwork_hint),
-                artwork, () -> onlineChanged(UserSettings.put(this, "online_artwork", !artwork), !artwork));
+                artwork, () -> onlineChanged(UserSettings.put(this, ConfigKeys.ONLINE_ARTWORK, !artwork), !artwork));
         keyRow(R.string.settings_tmdb_key, InternetKeys.TMDB);
         boolean ratings = OnlineConsent.maySend(this, Scores.switchOn(this));
         switchRow(getString(R.string.settings_ratings), getString(R.string.settings_ratings_hint), ratings,
-                () -> onlineChanged(UserSettings.put(this, Scores.SWITCH, !ratings), !ratings));
+                () -> onlineChanged(UserSettings.put(this, ConfigKeys.RATINGS, !ratings), !ratings));
         keyRow(R.string.settings_omdb_key, InternetKeys.OMDB);
     }
 

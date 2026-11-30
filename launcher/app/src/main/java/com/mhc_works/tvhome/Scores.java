@@ -26,7 +26,7 @@ import java.util.Locale;
  * request. The key is never logged or shown.
  */
 final class Scores {
-    static final String KEY = InternetKeys.OMDB, SWITCH = ConfigKeys.RATINGS.name;
+    static final String KEY = InternetKeys.OMDB;
     private static final String TAG = "TvHome.Scores";
     private static final String OMDB = "https://www.omdbapi.com/?apikey=";
     private static final String CACHE_NAME = "scores.json";

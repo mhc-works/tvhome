@@ -173,7 +173,7 @@ public class TvDataTest {
     }
 
     @Test public void inputSourcesMapsByTheIdsLastSegment() {
-        String[] map = {"HW5=23", "HW8=-", "HW9=x"};
+        List<String> map = Arrays.asList("HW5=23", "HW8=-", "HW9=x");
         assertEquals(Integer.valueOf(23), TvInputs.mappedSource(map, "com.example.tv/.Hdmi/HW5"));
         assertEquals(Integer.valueOf(-1), TvInputs.mappedSource(map, "com.example.tv/.Hdmi/HW8"));
         assertNull(TvInputs.mappedSource(map, "com.example.tv/.Hdmi/HW9"));

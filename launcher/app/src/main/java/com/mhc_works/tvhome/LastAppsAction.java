@@ -99,7 +99,7 @@ final class LastAppsAction {
     private static Set<String> excluded(Context ctx) {
         // What the Home rows leave out stays out here: the launcher and stock apps, and the hidden apps.
         Set<String> excluded = new HashSet<>(PopularApps.excluded(ctx));
-        excluded.addAll(Config.load(ctx).hiddenApps);
+        excluded.addAll(Config.load(ctx).hiddenPackages);
         return excluded;
     }
 

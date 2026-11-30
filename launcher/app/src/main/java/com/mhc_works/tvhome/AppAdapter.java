@@ -85,7 +85,7 @@ public class AppAdapter extends CardRow.Adapter<AppAdapter.Holder> {
         this.ctx = ctx;
         this.tileWidth = tileWidthPx;
         this.grid = grid;
-        this.advancedEffects = cfg.animations && cfg.advancedEffects;
+        this.advancedEffects = cfg.get(ConfigKeys.ANIMATIONS) && cfg.get(ConfigKeys.ADVANCED_EFFECTS);
     }
 
     void setItems(List<Entry> entries, Predicate<Entry> hidden) {
@@ -108,7 +108,7 @@ public class AppAdapter extends CardRow.Adapter<AppAdapter.Holder> {
         List<ResolveInfo> found = new ArrayList<>(pm.queryIntentActivities(probe, 0));
         Set<String> tvPackages = new HashSet<>();
         for (ResolveInfo ri : found) if (ri.activityInfo != null) tvPackages.add(ri.activityInfo.packageName);
-        Set<String> hidden = new HashSet<>(cfg.hiddenApps);
+        Set<String> hidden = new HashSet<>(cfg.hiddenPackages);
         Set<String> added = LibraryApps.load(ctx);
         Set<String> removed = LibraryApps.loadRemoved(ctx);
         if (!added.isEmpty()) {
@@ -136,13 +136,13 @@ public class AppAdapter extends CardRow.Adapter<AppAdapter.Holder> {
             // Same cleaner as the card prompt: an app label with a bidi override or line separator must not
             // redraw the tile name as something else (https://github.com/Gathin23/cleanyourtv/issues/117).
             String label = card != null ? card.label : Cards.cleanLabel(
-                    cfg.appLabels.containsKey(pkg) ? cfg.appLabels.get(pkg) : String.valueOf(ri.loadLabel(pm)), pkg);
+                    cfg.get(ConfigKeys.APP_LABELS).containsKey(pkg) ? cfg.get(ConfigKeys.APP_LABELS).get(pkg) : String.valueOf(ri.loadLabel(pm)), pkg);
             if (!seen.add(pkg + '\n' + label)) continue;
-            Drawable banner = bundledBanner(ctx, cfg.appBanners.get(pkg));
+            Drawable banner = bundledBanner(ctx, cfg.get(ConfigKeys.APP_BANNERS).get(pkg));
             if (banner == null) banner = loadBanner(ctx, pm, ri);
             fresh.add(new Entry(card != null ? Entry.CARD : Entry.APP, label, component, banner,
                     ri.loadIcon(pm), card != null ? card.caption : null, tvPackages.contains(pkg),
-                    cfg.launchActions.get(pkg)));
+                    cfg.get(ConfigKeys.LAUNCH_ACTIONS).get(pkg)));
         }
         // The launcher's own settings sit among the apps, so they open even when the Settings button is remapped.
         fresh.add(new Entry(Entry.LAUNCHER_SETTINGS, ctx.getString(R.string.launcher_settings),
@@ -151,7 +151,7 @@ public class AppAdapter extends CardRow.Adapter<AppAdapter.Holder> {
         Collator collator = Collator.getInstance();
         collator.setStrength(Collator.SECONDARY);
         fresh.sort((a, b) -> collator.compare(a.label, b.label));
-        if (cfg.showHomeSettingsShortcut
+        if (cfg.get(ConfigKeys.SHOW_HOME_SETTINGS_SHORTCUT)
                 && pm.resolveActivity(new Intent(Settings.ACTION_HOME_SETTINGS), 0) != null) {
             fresh.add(new Entry(Entry.HOME_SETTINGS, ctx.getString(R.string.home_settings),
                     new ComponentName(ctx, HomeSettingsActivity.class), null,

@@ -55,7 +55,7 @@ final class KeyConsent {
      */
     static void open(Activity activity, Consumer<Intent> open, boolean answerOnly) {
         Config cfg = Config.load(activity);
-        boolean banner = LiveTvBanner.ids(cfg.liveTvBanner, cfg.liveTvPackage) != null;
+        boolean banner = LiveTvBanner.ids(cfg.get(ConfigKeys.LIVE_TV_BANNER), cfg.get(ConfigKeys.LIVE_TV_PACKAGE)) != null;
         SharedPreferences state = activity.getSharedPreferences(MainActivity.STATE_NAME, Activity.MODE_PRIVATE);
         if (!needed(state.getBoolean(AGREED_KEYS, false), agreedBanner(activity), banner)) {
             if (!answerOnly) open.accept(Grants.accessibilityIntent());

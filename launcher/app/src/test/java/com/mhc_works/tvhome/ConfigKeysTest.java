@@ -108,6 +108,22 @@ public class ConfigKeysTest {
         assertEquals(30, (int) resolve(ConfigKeys.WATCH_COUNT, null, null, null, "{\"watch_count\": 50}"));
     }
 
+    @Test public void writesAreTypeCheckedAndClampedByTheKey() throws Exception {
+        assertEquals(8, UserSettings.stored(ConfigKeys.COLUMNS, 12));
+        assertEquals("[83,176]", UserSettings.stored(ConfigKeys.SETTINGS_KEY_KEYCODES, new int[]{83, 176}).toString());
+        JSONObject config = new JSONObject().put("watch_count", 20);
+        UserSettings.put(config, ConfigKeys.WATCH_COUNT, 5);
+        assertEquals(10, config.getInt("watch_count"));
+        UserSettings.put(config, ConfigKeys.WATCH_COUNT, null);
+        assertFalse(config.has("watch_count"));
+        try {
+            UserSettings.stored(ConfigKeys.ANIMATIONS, "true");
+            throw new AssertionError("a boolean setting took a string");
+        } catch (IllegalArgumentException expected) {
+            // refused: a boolean setting cannot be stored as a string by mistake
+        }
+    }
+
     @Test public void theLegacyHomeRowsKeyIsMigrated() throws Exception {
         // A TV from before the order was kept names only the rows that are on.
         JSONObject user = new JSONObject().put(UserSettings.CONFIG, new JSONObject("{\"home_rows\": [\"recent_tv\"]}"))

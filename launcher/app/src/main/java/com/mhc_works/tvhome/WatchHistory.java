@@ -17,11 +17,9 @@ import java.util.function.Predicate;
 final class WatchHistory {
     static final int PER_APP = 3;
     /** Continue watching leaves out what was last watched longer ago than this; the user setting overrides it. */
-    static final int DEFAULT_MAX_AGE_DAYS = 0;
-    static final String MAX_AGE_KEY = "watch_max_age_days";
+    static final int DEFAULT_MAX_AGE_DAYS = ConfigKeys.WATCH_MAX_AGE_DAYS.fallback;
     private static final int[] COUNTS = {10, 20, 30};
-    static final int DEFAULT_COUNT = 20;
-    static final String COUNT_KEY = "watch_count";
+    static final int DEFAULT_COUNT = ConfigKeys.WATCH_COUNT.fallback;
 
     private WatchHistory() { }
 
@@ -51,7 +49,7 @@ final class WatchHistory {
 
     /** The number of Continue watching cards chosen in Settings. */
     static int count(Context ctx) {
-        return validCount(UserSettings.getInt(ctx, COUNT_KEY, DEFAULT_COUNT));
+        return validCount(Config.read(ctx, ConfigKeys.WATCH_COUNT));
     }
 
     /** 10, 20 or 30 as stored; unset or anything else gives {@link #DEFAULT_COUNT}. */
@@ -62,7 +60,7 @@ final class WatchHistory {
 
     /** The age limit chosen in Settings, in days; 0 is no limit. */
     static int maxAgeDays(Context ctx) {
-        return UserSettings.getInt(ctx, MAX_AGE_KEY, DEFAULT_MAX_AGE_DAYS);
+        return Config.read(ctx, ConfigKeys.WATCH_MAX_AGE_DAYS);
     }
 
     /** Rows last watched within maxAgeDays, or every row when it is 0; a row without a time counts as old. */

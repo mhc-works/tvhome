@@ -27,9 +27,9 @@ final class HomeRows {
             Arrays.asList(CONTINUE_WATCHING, RECENT_APPS, RECOMMENDATIONS, WATCHLIST, RECENT_TV));
 
     /** User settings keys: the full order and the rows switched off; the old key listed the rows that are on. */
-    static final String ORDER_KEY = "home_order";
-    static final String OFF_KEY = "home_rows_off";
-    static final String LEGACY_KEY = "home_rows";
+    static final String ORDER_KEY = ConfigKeys.HOME_ORDER.name;
+    static final String OFF_KEY = ConfigKeys.HOME_ROWS_OFF.name;
+    static final String LEGACY_KEY = ConfigKeys.HOME_ROWS.name;
 
     private HomeRows() { }
 
@@ -153,8 +153,8 @@ final class HomeRows {
         return UserSettings.edit(ctx, root -> {
             JSONObject config = root.getJSONObject(UserSettings.CONFIG);
             config.remove(LEGACY_KEY);
-            config.put(ORDER_KEY, UserSettings.json(state.order()));
-            config.put(OFF_KEY, UserSettings.json(state.off()));
+            UserSettings.put(config, ConfigKeys.HOME_ORDER, state.order());
+            UserSettings.put(config, ConfigKeys.HOME_ROWS_OFF, state.off());
         });
     }
 

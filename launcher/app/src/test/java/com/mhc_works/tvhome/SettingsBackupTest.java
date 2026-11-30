@@ -14,7 +14,7 @@ public class SettingsBackupTest {
     private static JSONObject root() throws Exception {
         JSONObject root = UserSettings.decode("");
         root.getJSONObject("config").put("live_tv_package", "com.example.tv").put("columns", 6)
-                .put(WatchHistory.MAX_AGE_KEY, 14).put(WatchHistory.COUNT_KEY, 30)
+                .put(ConfigKeys.WATCH_MAX_AGE_DAYS.name, 14).put(ConfigKeys.WATCH_COUNT.name, 30)
                 .put("app_keys", UserSettings.json(Arrays.asList("190:com.example.tube")))
                 .put("settings_key_keycodes", UserSettings.json(new int[]{176}))
                 .put("adb_private_key", "SECRET").put("client_cert", "SECRET");
@@ -29,8 +29,8 @@ public class SettingsBackupTest {
         JSONObject out = new JSONObject(text);
         assertEquals(SettingsBackup.KIND, out.getString("kind"));
         assertEquals(6, out.getJSONObject("config").getInt("columns"));
-        assertEquals(14, out.getJSONObject("config").getInt(WatchHistory.MAX_AGE_KEY));
-        assertEquals(30, out.getJSONObject("config").getInt(WatchHistory.COUNT_KEY));
+        assertEquals(14, out.getJSONObject("config").getInt(ConfigKeys.WATCH_MAX_AGE_DAYS.name));
+        assertEquals(30, out.getJSONObject("config").getInt(ConfigKeys.WATCH_COUNT.name));
         assertEquals("190:com.example.tube", out.getJSONObject("config").getJSONArray("app_keys").getString(0));
         assertEquals("app:com.example.a", out.getJSONArray("hidden").getJSONObject(0).getString("key"));
     }
@@ -51,7 +51,7 @@ public class SettingsBackupTest {
         assertTrue(parsed.skipped.isEmpty());
         assertEquals("com.example.tv", parsed.config.getString("live_tv_package"));
         assertEquals(176, parsed.config.getJSONArray("settings_key_keycodes").getInt(0));
-        assertEquals(30, parsed.config.getInt(WatchHistory.COUNT_KEY));
+        assertEquals(30, parsed.config.getInt(ConfigKeys.WATCH_COUNT.name));
         assertEquals(1, parsed.hidden.size());
     }
 

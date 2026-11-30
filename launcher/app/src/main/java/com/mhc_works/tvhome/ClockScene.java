@@ -100,16 +100,16 @@ final class ClockScene {
         } catch (RuntimeException e) {
             return;
         }
-        if (!cfg.clockWallpaper) {
+        if (!cfg.get(ConfigKeys.CLOCK_WALLPAPER)) {
             // clock_glow false: plain black behind the clock (OLED); the clock itself still moves every minute.
-            if (!cfg.clockGlow) {
+            if (!cfg.get(ConfigKeys.CLOCK_GLOW)) {
                 wallpaperShown = true;   // also stops the glow's colour cycle
                 ambient.setBackground(null);
             }
             return;
         }
         wallpaperFile = cfg.wallpaper != null ? cfg.wallpaper : cfg.wallpapers.isEmpty() ? null : cfg.wallpapers.get(0);
-        wallpaperShade = (cfg.clockWallpaperDim * 255 / 100) << 24;
+        wallpaperShade = (cfg.get(ConfigKeys.CLOCK_WALLPAPER_DIM) * 255 / 100) << 24;
         wallpaperRes = ctx.getResources();
     }
 

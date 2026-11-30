@@ -74,6 +74,39 @@ final class UserSettings {
         });
     }
 
+    /**
+     * Sets one setting through its key, type-checked and clamped to its bounds, where the key keeps the viewer's
+     * value (this file, or {@link Config#SETTINGS_NAME} for {@link ConfigKey#PREFS}); null removes it.
+     */
+    static <T> boolean put(Context ctx, ConfigKey<T> key, T value) {
+        Object json = value == null ? null : stored(key, value);
+        if (!key.inPrefs()) return put(ctx, key.name, json);
+        android.content.SharedPreferences.Editor prefs =
+                ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE).edit();
+        if (json == null) prefs.remove(key.name);
+        else if (json instanceof Boolean) prefs.putBoolean(key.name, (Boolean) json);
+        else if (json instanceof Integer) prefs.putInt(key.name, (Integer) json);
+        else prefs.putString(key.name, (String) json);
+        prefs.apply();
+        return true;
+    }
+
+    /** Inside an {@link #edit}: sets one setting in the "config" object, type-checked and clamped; null removes it. */
+    static <T> void put(JSONObject config, ConfigKey<T> key, T value) throws JSONException {
+        if (value == null) config.remove(key.name);
+        else config.put(key.name, stored(key, value));
+    }
+
+    /** The JSON a key's value is kept as, clamped to the key's bounds; a value of another shape is refused. */
+    static Object stored(ConfigKey<?> key, Object value) {
+        Object json = json(value);
+        if (key.shape == ConfigKey.Shape.INT && json instanceof Integer) {
+            json = Math.max(key.min, Math.min(key.max, (Integer) json));
+        }
+        if (!ConfigKeys.fits(key, json)) throw new IllegalArgumentException(key.name + " cannot hold " + value);
+        return json;
+    }
+
     static boolean remove(Context ctx, String... keys) {
         return edit(ctx, root -> {
             for (String key : keys) root.getJSONObject(CONFIG).remove(key);

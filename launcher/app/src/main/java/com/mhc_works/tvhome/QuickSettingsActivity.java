@@ -45,7 +45,7 @@ public final class QuickSettingsActivity extends Activity {
 
         Schnelleinstellungen.Panel panel = Schnelleinstellungen.build(
                 new Schnelleinstellungen.State(googleHomeLaunch() != null, vpnConnected(),
-                        Config.load(this).vpnApp));
+                        Config.load(this).get(ConfigKeys.VPN_APP)));
 
         View gear = findViewById(R.id.all_settings);
         gear.setOnClickListener(v -> open(panel.allSettings));

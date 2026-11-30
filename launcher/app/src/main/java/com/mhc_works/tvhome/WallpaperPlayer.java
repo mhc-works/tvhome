@@ -64,15 +64,15 @@ final class WallpaperPlayer {
 
     WallpaperPlayer(Context context, FrameLayout root, Config config) {
         this.root = root;
-        backgroundColor = config.backgroundColor;
+        backgroundColor = config.get(ConfigKeys.BACKGROUND_COLOR);
         files = new ArrayList<>(config.wallpapers);
-        interval = config.wallpaperRotationMinutes * 60_000L;
-        bitmapConfig = config.wallpaperTrueColor ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
+        interval = config.get(ConfigKeys.WALLPAPER_ROTATION_MINUTES) * 60_000L;
+        bitmapConfig = config.get(ConfigKeys.WALLPAPER_TRUE_COLOR) ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
         // The dim is painted into the picture (decode), so no full-screen shade layer is drawn on every frame.
-        dimColor = config.wallpaperDim > 0 ? (config.wallpaperDim * 255 / 100) << 24 : 0;
-        order = config.wallpaperOrder;
+        dimColor = config.get(ConfigKeys.WALLPAPER_DIM) > 0 ? (config.get(ConfigKeys.WALLPAPER_DIM) * 255 / 100) << 24 : 0;
+        order = config.get(ConfigKeys.WALLPAPER_ORDER);
         preferences = context.getSharedPreferences("wallpaper_rotation", Context.MODE_PRIVATE);
-        moods = config.wallpaperMoods;
+        moods = config.get(ConfigKeys.WALLPAPER_MOODS);
         latitude = moods.isEmpty() ? "" : context.getString(R.string.latitude);
         longitude = moods.isEmpty() ? "" : context.getString(R.string.longitude);
         // Playback state belongs to one collection. Changing the collection starts from its first
@@ -88,7 +88,7 @@ final class WallpaperPlayer {
         image = new ImageView(context);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        names = config.wallpaperCaptions && config.wallpaperEnabled && !files.isEmpty()
+        names = config.get(ConfigKeys.WALLPAPER_CAPTIONS) && config.wallpaperEnabled && !files.isEmpty()
                 ? WallpaperCaptions.read(files.get(0).getParentFile()) : Collections.emptyMap();
         caption = names.isEmpty() ? null : makeCaption(context, root);
         if (config.wallpaperEnabled && !files.isEmpty()) {

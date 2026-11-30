@@ -171,7 +171,7 @@ class KeysTableCoversConfigXmlTest(unittest.TestCase):
     def test_the_row_survives_a_change_in_the_code(self):
         # The row describes what SystemSettings.java does; if that moves, the row has to move with it.
         code = SYSTEM_SETTINGS.read_text(encoding="utf-8")
-        self.assertIn("R.array.settings_fallback_components", code,
+        self.assertIn("ConfigKeys.SETTINGS_FALLBACK_COMPONENTS", code,
                       "SystemSettings.java no longer reads settings_fallback_components: drop or "
                       "rewrite its row")
         self.assertIn("CTSDummy", code, "the CTSDummy skip is gone from SystemSettings.java: the row "

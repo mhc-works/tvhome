@@ -57,7 +57,7 @@ class TestKeyFilterWiring(unittest.TestCase):
 
     def test_both_services_apply_it(self):
         for name, src in (("HomeKeyService", HOME_KEY), ("InputKeyService", INPUT_KEY)):
-            self.assertIn('RemoteKeys.applyKeyFilter(this, config.keyFilter)', src,
+            self.assertIn('RemoteKeys.applyKeyFilter(this, config.get(ConfigKeys.KEY_FILTER))', src,
                           f"{name} must call RemoteKeys.applyKeyFilter with the config value")
 
     def test_docs_mention_the_switch(self):

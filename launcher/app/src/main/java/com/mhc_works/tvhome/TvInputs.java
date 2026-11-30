@@ -43,7 +43,7 @@ final class TvInputs {
         TvInputManager tim = (TvInputManager) ctx.getSystemService(Context.TV_INPUT_SERVICE);
         if (tim == null) return Collections.emptyList();
         List<Input> inputs = new ArrayList<>();
-        String[] sources = Config.load(ctx).inputSources;
+        List<String> sources = Config.load(ctx).get(ConfigKeys.INPUT_SOURCES);
         try {
             for (TvInputInfo info : tim.getTvInputList()) {
                 if (info.isHidden(ctx)) continue;
@@ -116,22 +116,22 @@ final class TvInputs {
     static List<Intent> launchIntents(Config cfg, Input input, Integer source) {
         Uri uri = TvContract.buildChannelUriForPassthroughInput(input.id);
         List<Intent> out = new ArrayList<>();
-        if (source != null && source >= 0 && !cfg.inputAction.isEmpty()) {
-            out.add(new Intent(cfg.inputAction).putExtra("input", source.intValue())
+        if (source != null && source >= 0 && !cfg.get(ConfigKeys.INPUT_ACTION).isEmpty()) {
+            out.add(new Intent(cfg.get(ConfigKeys.INPUT_ACTION)).putExtra("input", source.intValue())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
-        if (input.isTuner() && !cfg.liveTvPackage.isEmpty()) out.add(view(cfg, uri).setPackage(cfg.liveTvPackage));
+        if (input.isTuner() && !cfg.get(ConfigKeys.LIVE_TV_PACKAGE).isEmpty()) out.add(view(cfg, uri).setPackage(cfg.get(ConfigKeys.LIVE_TV_PACKAGE)));
         out.add(view(cfg, uri));
-        if (!cfg.inputAction.isEmpty()) {
-            out.add(new Intent(cfg.inputAction).setDataAndType(uri, CHANNEL_MIME)
+        if (!cfg.get(ConfigKeys.INPUT_ACTION).isEmpty()) {
+            out.add(new Intent(cfg.get(ConfigKeys.INPUT_ACTION)).setDataAndType(uri, CHANNEL_MIME)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
         return out;
     }
 
     static Intent view(Config cfg, Uri uri) {
-        if (cfg.inputUriScheme.isEmpty()) return view(uri);
-        return new Intent(Intent.ACTION_VIEW, uri.buildUpon().scheme(cfg.inputUriScheme).build())
+        if (cfg.get(ConfigKeys.INPUT_URI_SCHEME).isEmpty()) return view(uri);
+        return new Intent(Intent.ACTION_VIEW, uri.buildUpon().scheme(cfg.get(ConfigKeys.INPUT_URI_SCHEME)).build())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
@@ -142,7 +142,7 @@ final class TvInputs {
 
     /** `input_sources` entries such as "HW5=23" against an input id ending in /HW5: the vendor source number,
      *  -1 for an input left out ("HW8=-"), or null when the input is not listed. */
-    static Integer mappedSource(String[] mappings, String inputId) {
+    static Integer mappedSource(List<String> mappings, String inputId) {
         if (inputId == null) return null;
         String hw = inputId.substring(inputId.lastIndexOf('/') + 1);
         for (String m : mappings) {
@@ -162,7 +162,7 @@ final class TvInputs {
     /** Switches to the input, remembering it for Recent TV; false when nothing could open it. */
     static boolean open(Context ctx, Input input) {
         Config config = Config.load(ctx);
-        Integer source = mappedSource(config.inputSources, input.id);
+        Integer source = mappedSource(config.get(ConfigKeys.INPUT_SOURCES), input.id);
         boolean started = start(ctx, launchIntents(config, input, source));
         if (started) RecentTv.record(ctx, RecentTv.INPUT, input.id);
         return started;

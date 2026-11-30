@@ -181,6 +181,9 @@ final class Config {
     /** The clock screensaver's coloured glow; false leaves the clock on plain black, e.g. for an OLED (config.xml, clock_glow). */
     final boolean clockGlow;
 
+    /** hidden_apps with the apps hidden on the TV (Ausgeblendet): never shown as tiles. */
+    final List<String> hiddenPackages;
+
     /** Every key's value by name, from {@link ConfigKeys#resolve}. */
     private final Map<String, Object> values;
 
@@ -211,6 +214,7 @@ final class Config {
                    boolean clockGlow, boolean onlineArtwork, boolean senderlogo,
                    HomeRows.State homeRows, HomeRows.State homeRowsDefault, Map<String, Object> values) {
         this.values = values;
+        this.hiddenPackages = Collections.unmodifiableList(hiddenApps);
         this.onlineArtwork = onlineArtwork;
         this.senderlogo = senderlogo;
         this.homeRows = homeRows;
@@ -365,9 +369,21 @@ final class Config {
         }
         JSONObject profile = key.allowedIn(ConfigKey.PROFILE) ? profile(ctx) : null;
         JSONObject theme = key.allowedIn(ConfigKey.THEME) ? theme(ctx) : null;
+        if (!key.allowedIn(ConfigKey.VIEWER)) return ConfigKeys.resolve(key, xml, profile, theme, null);
         Map<String, ?> prefs = key.inPrefs()
                 ? ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE).getAll() : null;
         return ConfigKeys.resolve(key, xml, profile, theme, viewer(UserSettings.config(ctx), prefs));
+    }
+
+    /** What the TV ships before a theme or the viewer: config.xml with the Geräteprofil on top. Blocking. */
+    static <T> T shipped(Context ctx, ConfigKey<T> key) {
+        JSONObject xml = new JSONObject();
+        try {
+            if (key.xmlRes != 0) xml.put(key.name, xmlValue(ctx.getResources(), key));
+        } catch (JSONException e) {
+            xml = null;
+        }
+        return ConfigKeys.resolve(key, xml, profile(ctx), null, null);
     }
 
     /** The config.xml Schicht: every key with a resource, as the JSON a theme would write. */

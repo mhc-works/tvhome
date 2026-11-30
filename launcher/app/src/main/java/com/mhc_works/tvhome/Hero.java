@@ -112,8 +112,8 @@ final class Hero {
     Hero(Activity activity, View root, ImageCache images, Config cfg, Runnable shown) {
         this.root = root;
         this.images = images;
-        this.animations = cfg.animations;
-        this.reducedMotion = cfg.reducedMotion;
+        this.animations = cfg.get(ConfigKeys.ANIMATIONS);
+        this.reducedMotion = cfg.get(ConfigKeys.REDUCED_MOTION);
         this.shown = shown;
         density = activity.getResources().getDisplayMetrics().density;
         backdrop = activity.findViewById(R.id.backdrop);
