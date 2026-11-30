@@ -46,7 +46,12 @@ final class Artwork {
     private static final long TVMAZE_GAP_MS = 600;
     private static final long BACKOFF_MS = 3000;
 
+    /**
+     * Guards the index file only, never a request, so a cached logo ({@link #cachedLogoForStation}) never waits for a
+     * lookup. Reads need it too: AtomicFile's read can restore the backup a write is replacing.
+     */
     private static final Object LOCK = new Object();
+    /** Guarded by Artwork.class: {@link #tvmaze} is synchronized. */
     private static long lastTvmazeCall;
 
     private Artwork() {}
@@ -201,48 +206,58 @@ final class Artwork {
     private static File fetch(Context ctx, String key, String ext, Resolver resolver) {
         File dir = cacheDir(ctx);
         File indexFile = new File(ctx.getFilesDir(), INDEX_NAME);
-        synchronized (LOCK) {
-            try {
+        try {
+            synchronized (LOCK) {
                 if (!dir.isDirectory() && !dir.mkdirs()) return null;
-                long now = System.currentTimeMillis();
-                ArtworkIndex index = ArtworkIndex.fromJson(read(indexFile));
-                ArtworkIndex.Entry cached = lookupFresh(index, key, dir, now);
+                ArtworkIndex.Entry cached = lookupFresh(freshIndex(indexFile, dir), key, dir);
                 if (cached != null) {
                     if (cached.miss) return null;
                     File hit = new File(dir, cached.file);
-                    hit.setLastModified(now);
+                    hit.setLastModified(System.currentTimeMillis());
                     return hit;
                 }
+            }
 
-                Lookup lookup = resolver.resolve();
-                if (lookup == null) return null;
-                String name = sha1(key) + ext;
-                File out = new File(dir, name);
-                String used = null;
-                String[] urls = lookup.urls;
-                for (int pass = 0; pass < 2 && used == null; pass++) {
-                    for (String url : urls) {
-                        if (download(url, out)) {
-                            used = url;
-                            break;
-                        }
+            Lookup lookup = resolver.resolve();
+            if (lookup == null) return null;
+            String name = sha1(key) + ext;
+            File out = new File(dir, name);
+            String used = null;
+            String[] urls = lookup.urls;
+            for (int pass = 0; pass < 2 && used == null; pass++) {
+                for (String url : urls) {
+                    if (download(url, out)) {
+                        used = url;
+                        break;
                     }
-                    if (used != null || lookup.fallback == null || pass == 1) break;
-                    urls = lookup.fallback.more();
                 }
-                index.put(key, used == null ? new ArtworkIndex.Entry("", null, now, true) : new ArtworkIndex.Entry(used, name, now, false));
+                if (used != null || lookup.fallback == null || pass == 1) break;
+                urls = lookup.fallback.more();
+            }
+
+            synchronized (LOCK) {
+                // Read again: another lookup may have written the index meanwhile.
+                ArtworkIndex index = freshIndex(indexFile, dir);
+                long now = System.currentTimeMillis();
+                index.put(key, used == null ? new ArtworkIndex.Entry("", null, now, true)
+                        : new ArtworkIndex.Entry(used, name, now, false));
                 trim(index, dir, used == null ? null : name);
                 StoredText.write(indexFile, index.toJson());
-                return used == null ? null : out;
-            } catch (IOException | RuntimeException e) {
-                return null;
             }
+            return used == null ? null : out;
+        } catch (IOException | RuntimeException e) {
+            return null;
         }
     }
 
-    private static ArtworkIndex.Entry lookupFresh(ArtworkIndex index, String key, File dir, long now) {
-        List<String> stale = index.prune(now);
-        for (String name : stale) new File(dir, name).delete();
+    /** The index without its stale entries, whose files are deleted. Under LOCK. */
+    private static ArtworkIndex freshIndex(File indexFile, File dir) {
+        ArtworkIndex index = ArtworkIndex.fromJson(read(indexFile));
+        for (String name : index.prune(System.currentTimeMillis())) new File(dir, name).delete();
+        return index;
+    }
+
+    private static ArtworkIndex.Entry lookupFresh(ArtworkIndex index, String key, File dir) {
         ArtworkIndex.Entry e = index.get(key);
         if (e == null) return null;
         if (!e.miss && (e.file == null || !new File(dir, e.file).isFile())) return null;
@@ -274,7 +289,7 @@ final class Artwork {
     }
 
     /** One TVmaze GET, spaced under the rate limit; a 429 waits once and retries. A 404 gives null. */
-    private static String tvmaze(String path) throws IOException {
+    private static synchronized String tvmaze(String path) throws IOException {
         for (int attempt = 0; attempt < 2; attempt++) {
             long wait = lastTvmazeCall + TVMAZE_GAP_MS - System.currentTimeMillis();
             if (wait > 0) sleep(wait);
