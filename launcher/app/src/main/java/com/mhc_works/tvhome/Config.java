@@ -186,12 +186,7 @@ final class Config {
 
     /** One key through the four Schichten, read fresh; for a module that needs a single setting. Blocking. */
     static <T> T read(Context ctx, ConfigKey<T> key) {
-        JSONObject xml = new JSONObject();
-        try {
-            if (key.xmlRes != 0) xml.put(key.name, xmlValue(ctx.getResources(), key));
-        } catch (JSONException e) {
-            xml = null;
-        }
+        JSONObject xml = xmlLayer(ctx.getResources(), key);
         JSONObject profile = key.allowedIn(ConfigKey.PROFILE) ? profile(ctx) : null;
         JSONObject theme = key.allowedIn(ConfigKey.THEME) ? theme(ctx) : null;
         if (!key.allowedIn(ConfigKey.VIEWER)) return ConfigKeys.resolve(key, xml, profile, theme, null);
@@ -202,13 +197,19 @@ final class Config {
 
     /** What the TV ships before a theme or the viewer: config.xml with the Geräteprofil on top. Blocking. */
     static <T> T shipped(Context ctx, ConfigKey<T> key) {
+        return ConfigKeys.resolve(key, xmlLayer(ctx.getResources(), key), profile(ctx), null, null);
+    }
+
+    /** The config.xml Schicht for one key: empty when config.xml does not set it, null when it cannot be read. */
+    private static JSONObject xmlLayer(Resources res, ConfigKey<?> key) {
         JSONObject xml = new JSONObject();
         try {
-            if (key.xmlRes != 0) xml.put(key.name, xmlValue(ctx.getResources(), key));
+            if (key.xmlRes != 0) xml.put(key.name, xmlValue(res, key));
+            return xml;
         } catch (JSONException e) {
-            xml = null;
+            Log.w(TAG, "config.xml " + key.name + ": " + e.getMessage());
+            return null;
         }
-        return ConfigKeys.resolve(key, xml, profile(ctx), null, null);
     }
 
     /** The config.xml Schicht: every key with a resource, as the JSON a theme would write. */

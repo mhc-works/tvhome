@@ -133,6 +133,18 @@ public class ConfigKeysTest {
         assertFalse(cfg.homeRows.isShown(HomeRows.RECENT_APPS));
     }
 
+    @Test public void launcherSettingsKeptInPrefsWinOverTheViewersJson() throws Exception {
+        JSONObject user = new JSONObject().put(UserSettings.CONFIG, new JSONObject("{\"columns\": 6}"))
+                .put(UserSettings.HIDDEN, new JSONArray());
+        Config cfg = Config.from(ConfigKeysFilesTest.xmlLayer(), null, null, user,
+                Map.of("columns", 5, "animations", false, "dock_apps", "ignored"), null);
+        assertEquals(5, (int) cfg.get(ConfigKeys.COLUMNS));
+        assertFalse(cfg.get(ConfigKeys.ANIMATIONS));
+        // A key not kept in prefs is never read from them.
+        assertEquals(ConfigKeys.resolve(ConfigKeys.DOCK_APPS, ConfigKeysFilesTest.xmlLayer(), null, null, null),
+                cfg.get(ConfigKeys.DOCK_APPS));
+    }
+
     @Test public void aGeraeteprofilWithTheBewertungenSwitchOffTurnsRatingsOff() throws Exception {
         assertTrue(resolve(ConfigKeys.RATINGS, null, null, null, null));
         assertFalse(resolve(ConfigKeys.RATINGS, null, "{\"ratings\": false}", null, null));

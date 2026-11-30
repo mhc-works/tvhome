@@ -1,6 +1,7 @@
 package com.mhc_works.tvhome;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -81,7 +82,7 @@ final class UserSettings {
     static <T> boolean put(Context ctx, ConfigKey<T> key, T value) {
         Object json = value == null ? null : stored(key, value);
         if (!key.inPrefs()) return put(ctx, key.name, json);
-        android.content.SharedPreferences.Editor prefs =
+        SharedPreferences.Editor prefs =
                 ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE).edit();
         if (json == null) prefs.remove(key.name);
         else if (json instanceof Boolean) prefs.putBoolean(key.name, (Boolean) json);
@@ -100,9 +101,8 @@ final class UserSettings {
     /** The JSON a key's value is kept as, clamped to the key's bounds; a value of another shape is refused. */
     static Object stored(ConfigKey<?> key, Object value) {
         Object json = json(value);
-        if (key.shape == ConfigKey.Shape.INT && json instanceof Integer) {
-            json = Math.max(key.min, Math.min(key.max, (Integer) json));
-        }
+        // The key's parser clamps a number to its bounds, as on a read.
+        if (key.shape == ConfigKey.Shape.INT && json instanceof Integer) json = key.parse(json);
         if (!ConfigKeys.fits(key, json)) throw new IllegalArgumentException(key.name + " cannot hold " + value);
         return json;
     }
