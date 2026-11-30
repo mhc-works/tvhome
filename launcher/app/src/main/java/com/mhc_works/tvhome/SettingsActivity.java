@@ -374,7 +374,7 @@ public final class SettingsActivity extends Activity {
     /** Home rebuilds on resume when Launcher settings' change count moved, however these pages were left. */
     private void markChanged() {
         setResult(RESULT_OK);
-        SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        SharedPreferences choices = choices();
         choices.edit().putLong(Config.SETTINGS_REVISION_KEY, choices.getLong(Config.SETTINGS_REVISION_KEY, 0) + 1).apply();
     }
 
