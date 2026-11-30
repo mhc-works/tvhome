@@ -6,11 +6,24 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.Assert.*;
 
 public class SettingsBackupTest {
+    private static final Map<String, Object> NO_PREFS = Collections.emptyMap();
+
+    /** What Launcher settings' prefs hold after a restore wrote {@link SettingsBackup#prefsValues} into them. */
+    private static Map<String, Object> restoredPrefs(Map<String, Object> prefs, SettingsBackup.Parsed parsed) {
+        Map<String, Object> out = new HashMap<>(prefs);
+        for (Map.Entry<ConfigKey<?>, Object> e : SettingsBackup.prefsValues(parsed).entrySet()) {
+            out.put(e.getKey().name, e.getValue());
+        }
+        return out;
+    }
     private static JSONObject root() throws Exception {
         JSONObject root = UserSettings.decode("");
         root.getJSONObject("config").put("live_tv_package", "com.example.tv").put("columns", 6)
@@ -23,7 +36,7 @@ public class SettingsBackupTest {
     }
 
     @Test public void exportKeepsKnownKeysAndNothingElse() throws Exception {
-        String text = SettingsBackup.export(root());
+        String text = SettingsBackup.export(root(), NO_PREFS);
         assertFalse(text.contains("SECRET"));
         assertFalse(text.contains("adb_private_key"));
         JSONObject out = new JSONObject(text);
@@ -40,14 +53,14 @@ public class SettingsBackupTest {
                 "hold:KEYCODE_BUTTON_8:org.x", "scan: x:y");
         JSONObject root = UserSettings.decode("");
         root.getJSONObject("config").put("app_keys", UserSettings.json(keys));
-        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(root));
+        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(root, NO_PREFS));
         assertTrue(parsed.skipped.isEmpty());
         JSONArray back = parsed.config.getJSONArray("app_keys");
         for (int i = 0; i < keys.size(); i++) assertEquals(keys.get(i), back.getString(i));
     }
 
     @Test public void exportThenParseRoundTrips() throws Exception {
-        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(root()));
+        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(root(), NO_PREFS));
         assertTrue(parsed.skipped.isEmpty());
         assertEquals("com.example.tv", parsed.config.getString("live_tv_package"));
         assertEquals(176, parsed.config.getJSONArray("settings_key_keycodes").getInt(0));
@@ -60,7 +73,7 @@ public class SettingsBackupTest {
         String key = AppChoices.key(AppChoices.Row.WATCH, "com.example.tube");
         root.getJSONObject("config").put(AppChoices.PRESETS_APPLIED, UserSettings.json(Arrays.asList(key)));
         root.getJSONArray("hidden").put(new JSONObject().put("key", key).put("label", "Tube"));
-        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(root));
+        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(root, NO_PREFS));
         assertTrue(parsed.skipped.isEmpty());
         assertEquals(key, parsed.config.getJSONArray(AppChoices.PRESETS_APPLIED).getString(0));
         assertEquals(key, parsed.hidden.get(0).key);
@@ -100,13 +113,13 @@ public class SettingsBackupTest {
         SettingsBackup.Parsed parsed = SettingsBackup.parse("{\"kind\":\"tvhome-settings\",\"version\":1,\"config\":"
                 + "{\"columns\":6,\"animations\":false,\"app_keys\":[\"190:com.example.tube\"]},\"hidden\":["
                 + "{\"key\":\"app:com.example.a\"},{\"key\":\"game:4\",\"label\":\"G\"}]}");
-        SettingsBackup.Preview preview = SettingsBackup.preview(root(), parsed);
+        SettingsBackup.Preview preview = SettingsBackup.preview(root(), NO_PREFS, parsed);
         assertEquals(Arrays.asList("animations"), preview.changedKeys);
         assertEquals(1, preview.newHidden);
         assertFalse(preview.isEmpty());
         JSONObject same = root();
         SettingsBackup.apply(same, parsed);
-        assertTrue(SettingsBackup.preview(same, parsed).isEmpty());
+        assertTrue(SettingsBackup.preview(same, restoredPrefs(NO_PREFS, parsed), parsed).isEmpty());
     }
 
     @Test public void applyMergesIntoWhatTheTvHas() throws Exception {
@@ -115,7 +128,9 @@ public class SettingsBackupTest {
         JSONObject target = root();
         SettingsBackup.apply(target, parsed);
         JSONObject config = target.getJSONObject("config");
-        assertEquals(4, config.getInt("columns"));
+        // columns is kept in Launcher settings' prefs: the restore writes it there, and the file's old copy goes.
+        assertFalse(config.has("columns"));
+        assertEquals(4, SettingsBackup.prefsValues(parsed).get(ConfigKeys.COLUMNS));
         assertEquals("com.example.tv", config.getString("live_tv_package"));
         JSONArray hidden = target.getJSONArray("hidden");
         assertEquals(2, hidden.length());
@@ -141,7 +156,7 @@ public class SettingsBackupTest {
                 .put("home_order", UserSettings.json(Arrays.asList("recent_tv", "watchlist", "continue_watching",
                         "recommendations", "recent_apps")))
                 .put("home_rows_off", UserSettings.json(Arrays.asList("watchlist")));
-        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(source));
+        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(source, NO_PREFS));
         JSONObject restored = UserSettings.decode("");
         SettingsBackup.apply(restored, parsed);
         HomeRows.State state = HomeRows.fromUser(HomeRows.defaults(HomeRows.ALL), restored.getJSONObject("config"));
@@ -175,7 +190,7 @@ public class SettingsBackupTest {
 
     @Test public void theMerklisteRoundTripsInTheSameOrder() throws Exception {
         SettingsBackup.Parsed parsed = SettingsBackup.parse(
-                SettingsBackup.export(withWatchlist(entry("3", "C"), entry("2", "B"), entry("1", "A"))));
+                SettingsBackup.export(withWatchlist(entry("3", "C"), entry("2", "B"), entry("1", "A")), NO_PREFS));
         JSONObject restored = UserSettings.decode("");
         SettingsBackup.apply(restored, parsed);
         java.util.List<Merkliste.Entry> list = Merkliste.decode(restored.getJSONArray(UserSettings.WATCHLIST));
@@ -187,7 +202,7 @@ public class SettingsBackupTest {
 
     @Test public void restoringTheMerklisteTwiceOrOverTitlesAlreadyThereAddsNoDuplicates() throws Exception {
         SettingsBackup.Parsed parsed = SettingsBackup.parse(
-                SettingsBackup.export(withWatchlist(entry("2", "B"), entry("1", "A"))));
+                SettingsBackup.export(withWatchlist(entry("2", "B"), entry("1", "A")), NO_PREFS));
         JSONObject target = withWatchlist(entry("9", "Z"), entry("1", "A"));
         SettingsBackup.apply(target, parsed);
         SettingsBackup.apply(target, parsed);
@@ -200,13 +215,13 @@ public class SettingsBackupTest {
 
     @Test public void previewCountsOnlyNewMerklisteEntries() throws Exception {
         SettingsBackup.Parsed parsed = SettingsBackup.parse(
-                SettingsBackup.export(withWatchlist(entry("2", "B"), entry("1", "A"))));
-        SettingsBackup.Preview preview = SettingsBackup.preview(withWatchlist(entry("1", "A")), parsed);
+                SettingsBackup.export(withWatchlist(entry("2", "B"), entry("1", "A")), NO_PREFS));
+        SettingsBackup.Preview preview = SettingsBackup.preview(withWatchlist(entry("1", "A")), NO_PREFS, parsed);
         assertEquals(1, preview.newWatchlist);
         assertFalse(preview.isEmpty());
         JSONObject same = withWatchlist(entry("1", "A"));
         SettingsBackup.apply(same, parsed);
-        assertTrue(SettingsBackup.preview(same, parsed).isEmpty());
+        assertTrue(SettingsBackup.preview(same, NO_PREFS, parsed).isEmpty());
     }
 
     @Test public void aBackupWithoutAMerklisteLeavesTheTvsAlone() throws Exception {
@@ -214,5 +229,32 @@ public class SettingsBackupTest {
         JSONObject target = withWatchlist(entry("1", "A"));
         SettingsBackup.apply(target, parsed);
         assertEquals(1, target.getJSONArray(UserSettings.WATCHLIST).length());
+    }
+
+    @Test public void whatLauncherSettingsKeepsInItsPrefsIsExportedAndRestoredThere() throws Exception {
+        Map<String, Object> prefs = new HashMap<>();
+        prefs.put("columns", 5);
+        prefs.put("animations", false);
+        prefs.put("advanced_effects", true);
+        prefs.put("wallpaper_choice", "none");
+        JSONObject config = new JSONObject(SettingsBackup.export(root(), prefs)).getJSONObject("config");
+        assertEquals(5, config.getInt("columns"));
+        assertFalse(config.getBoolean("animations"));
+        assertTrue(config.getBoolean("advanced_effects"));
+        assertFalse(config.has("wallpaper_choice"));
+
+        SettingsBackup.Parsed parsed = SettingsBackup.parse(SettingsBackup.export(root(), prefs));
+        Map<String, Object> tvPrefs = new HashMap<>();
+        tvPrefs.put("columns", 7);
+        JSONObject tv = root();
+        assertEquals(Arrays.asList("advanced_effects", "animations", "columns"),
+                SettingsBackup.preview(tv, tvPrefs, parsed).changedKeys);
+        SettingsBackup.apply(tv, parsed);
+        Map<String, Object> after = restoredPrefs(tvPrefs, parsed);
+        JSONObject read = Config.viewer(tv.getJSONObject("config"), after);
+        assertEquals(5, read.getInt("columns"));
+        assertFalse(read.getBoolean("animations"));
+        assertTrue(read.getBoolean("advanced_effects"));
+        assertTrue(SettingsBackup.preview(tv, after, parsed).isEmpty());
     }
 }

@@ -6,14 +6,18 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * A file with the choices made on the TV: {@code {"kind": "tvhome-settings", "version": 1, "config": {...},
  * "hidden": [...], "watchlist": [...]}}. "config" carries the remote button mappings too (app_keys,
  * settings_key_keycodes, input_key_keycodes). Only the keys {@link ConfigKeys} marks backed up are written or read
- * back, so nothing else the launcher keeps can end up in a backup.
+ * back, so nothing else the launcher keeps can end up in a backup. A key Launcher settings keeps in
+ * {@link Config#SETTINGS_NAME} ({@link ConfigKey#PREFS}) is read from there and restored there, through
+ * {@link #prefsValues}, so a theme change still clears it.
  */
 final class SettingsBackup {
     static final String KIND = "tvhome-settings";
@@ -54,10 +58,11 @@ final class SettingsBackup {
         }
     }
 
-    static String export(JSONObject userRoot) throws JSONException {
+    /** {@code prefs}: {@link Config#SETTINGS_NAME}'s values, which win over the file's as on a read. */
+    static String export(JSONObject userRoot, Map<String, ?> prefs) throws JSONException {
         JSONObject root = UserSettings.migrate(userRoot);
         JSONObject config = new JSONObject();
-        JSONObject have = root.getJSONObject(UserSettings.CONFIG);
+        JSONObject have = Config.viewer(root.getJSONObject(UserSettings.CONFIG), prefs);
         for (ConfigKey<?> key : keys()) {
             Object value = have.opt(key.name);
             if (value != null && ConfigKeys.fits(key, value)) config.put(key.name, value);
@@ -101,9 +106,9 @@ final class SettingsBackup {
         return out;
     }
 
-    static Preview preview(JSONObject userRoot, Parsed backup) throws JSONException {
+    static Preview preview(JSONObject userRoot, Map<String, ?> prefs, Parsed backup) throws JSONException {
         JSONObject root = UserSettings.migrate(userRoot);
-        JSONObject have = root.getJSONObject(UserSettings.CONFIG);
+        JSONObject have = Config.viewer(root.getJSONObject(UserSettings.CONFIG), prefs);
         Preview out = new Preview();
         for (Iterator<String> it = backup.config.keys(); it.hasNext(); ) {
             String key = it.next();
@@ -117,12 +122,17 @@ final class SettingsBackup {
         return out;
     }
 
-    /** The backup's keys win over this TV's; what the file does not mention stays, and hidden items are added. */
+    /**
+     * The backup's keys win over this TV's; what the file does not mention stays, and hidden items are added. The
+     * {@link ConfigKey#PREFS} keys are left to {@link #prefsValues}; an older restore's copy in the file goes, so it
+     * cannot stand in once a theme change clears the prefs.
+     */
     static void apply(JSONObject userRoot, Parsed backup) throws JSONException {
         JSONObject config = userRoot.getJSONObject(UserSettings.CONFIG);
         for (Iterator<String> it = backup.config.keys(); it.hasNext(); ) {
             String key = it.next();
-            config.put(key, backup.config.get(key));
+            if (ConfigKeys.named(key).inPrefs()) config.remove(key);
+            else config.put(key, backup.config.get(key));
         }
         // A file from before the order was kept names only the rows that are on; it replaces this TV's newer choice.
         if (backup.config.has(HomeRows.LEGACY_KEY) && !backup.config.has(HomeRows.ORDER_KEY)
@@ -142,6 +152,16 @@ final class SettingsBackup {
         List<Merkliste.Entry> watchlist = Merkliste.decode(userRoot.optJSONArray(UserSettings.WATCHLIST));
         for (Merkliste.Entry e : backup.watchlist) if (!Merkliste.contains(watchlist, e)) watchlist.add(e);
         userRoot.put(UserSettings.WATCHLIST, Merkliste.encode(watchlist));
+    }
+
+    /** The backup's {@link ConfigKey#PREFS} keys and values, for {@code UserSettings.put} after {@link #apply}. */
+    static Map<ConfigKey<?>, Object> prefsValues(Parsed backup) {
+        Map<ConfigKey<?>, Object> out = new LinkedHashMap<>();
+        for (Iterator<String> it = backup.config.keys(); it.hasNext(); ) {
+            ConfigKey<?> key = ConfigKeys.named(it.next());
+            if (key.inPrefs()) out.put(key, key.parse(backup.config.opt(key.name)));
+        }
+        return out;
     }
 
     /** The keys a backup carries, from the table. */

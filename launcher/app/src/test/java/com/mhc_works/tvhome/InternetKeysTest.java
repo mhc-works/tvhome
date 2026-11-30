@@ -3,6 +3,8 @@ package com.mhc_works.tvhome;
 import org.json.JSONObject;
 import org.junit.Test;
 
+import java.util.Map;
+
 import static org.junit.Assert.*;
 
 /** Which key a source uses, when it is asked at all, and how a key is shown; no network. */
@@ -49,7 +51,7 @@ public class InternetKeysTest {
         JSONObject root = UserSettings.decode("");
         root.getJSONObject("config").put(InternetKeys.OMDB, "OMDBSECRET").put(InternetKeys.TMDB, "TMDBSECRET")
                 .put("columns", 5);
-        String text = SettingsBackup.export(root);
+        String text = SettingsBackup.export(root, Map.of());
         assertFalse(text.contains("OMDBSECRET"));
         assertFalse(text.contains("TMDBSECRET"));
         assertFalse(text.contains(InternetKeys.OMDB));
