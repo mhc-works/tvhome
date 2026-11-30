@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 
 /**
@@ -129,7 +130,7 @@ final class Hero {
         scores = activity.findViewById(R.id.heroScores);
         text.setAlpha(0f);
         Context ctx = activity.getApplicationContext();
-        lookups.execute(() -> {
+        onLookupThread(() -> {
             boolean on = Scores.enabled(ctx);
             handler.post(() -> {
                 scoresOn = on;
@@ -221,8 +222,19 @@ final class Hero {
         handler.removeCallbacks(update);
     }
 
+    /** Stops the lookups and drops every hero job still waiting on the main thread; Home builds a new hero. */
     void close() {
         lookups.shutdownNow();
+        handler.removeCallbacksAndMessages(null);
+    }
+
+    /** Runs {@code work} on the lookup thread, or drops it once {@link #close} stopped that thread. */
+    private void onLookupThread(Runnable work) {
+        try {
+            lookups.execute(work);
+        } catch (RejectedExecutionException closed) {
+            // close() stopped the pool; a late submit from a queued post or the image thread is dropped.
+        }
     }
 
     private void showPending() {
@@ -272,7 +284,7 @@ final class Hero {
         setScores(known);
         if (known != null) return;
         Context ctx = root.getContext().getApplicationContext();
-        lookups.execute(() -> {
+        onLookupThread(() -> {
             if (!h.key.equals(shownKey)) return;
             String line = Scores.lookUp(ctx, h.scoreTitle, h.scoreKind, h.scoreYear);
             scoreLines.put(key, line == null ? "" : line);
@@ -333,7 +345,7 @@ final class Hero {
     private void lookUp(Item h, int w, int ht) {
         if (h.showTitle == null) return;
         Context ctx = root.getContext().getApplicationContext();
-        lookups.execute(() -> {
+        onLookupThread(() -> {
             // Fast scrolling queues many cards; only the one still in the hero is worth a request.
             if (!h.key.equals(shownKey)) return;
             File file = Artwork.backdropForShow(ctx, h.showTitle, h.scoreKind, h.scoreYear, h.tvmaze,
