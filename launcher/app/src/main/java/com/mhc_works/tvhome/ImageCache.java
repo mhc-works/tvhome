@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.LruCache;
 import android.widget.ImageView;
 
@@ -16,9 +17,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
 import java.util.concurrent.Executors;
@@ -28,6 +28,8 @@ final class ImageCache {
     private static final int CACHE_BYTES = 12 * 1024 * 1024;
     private static final int TIMEOUT_MS = 5_000;
     private static final int MAX_BYTES = 4 * 1024 * 1024;
+    /** A failure may pass: Home starts before the Wi-Fi is up, or the viewer agrees to go online later. */
+    static final long RETRY_MS = 60_000;
 
     private final Context ctx;
     /** Its own thread: a slow artwork URL must not hold up the rows. */
@@ -39,8 +41,8 @@ final class ImageCache {
             return value.getByteCount();
         }
     };
-    /** Sources that failed once; not retried until the process restarts. */
-    private final Set<String> failed = Collections.synchronizedSet(new HashSet<>());
+    /** Sources that failed, to when (elapsed realtime); asked again after {@link #RETRY_MS}. */
+    private final Map<String, Long> failed = new ConcurrentHashMap<>();
 
     ImageCache(Context ctx) {
         this.ctx = ctx.getApplicationContext();
@@ -92,18 +94,23 @@ final class ImageCache {
             done.accept(cached);
             return;
         }
-        if (failed.contains(key) || bg.isShutdown()) return;
+        if (!mayAskAgain(failed.get(key), SystemClock.elapsedRealtime()) || bg.isShutdown()) return;
         bg.execute(() -> {
             Bitmap bitmap = cache.get(key);
             if (bitmap == null) bitmap = decode(source, widthPx, config);
             if (bitmap == null) {
-                failed.add(key);
+                failed.put(key, SystemClock.elapsedRealtime());
                 return;
             }
             cache.put(key, bitmap);
             Bitmap ready = bitmap;
             main.post(() -> done.accept(ready));
         });
+    }
+
+    /** Whether a source may be asked for: never failed ({@code failedAt} null), or failed {@link #RETRY_MS} ago. */
+    static boolean mayAskAgain(Long failedAt, long now) {
+        return failedAt == null || now - failedAt >= RETRY_MS;
     }
 
     private static String key(String source, int widthPx) {
@@ -151,7 +158,7 @@ final class ImageCache {
     }
 
     private byte[] read(String source) throws IOException {
-        // A web address is fetched only as https; null puts it into the caller's failed set, so it is not asked again.
+        // A web address is fetched only as https; null counts as a failure, asked again after RETRY_MS.
         if (Artwork.isWeb(source)) return Artwork.mayLoad(source) ? fetchCached(source) : null;
         Uri uri = source.startsWith("/") ? Uri.fromFile(new File(source)) : Uri.parse(source);
         try (InputStream in = ctx.getContentResolver().openInputStream(uri)) {
