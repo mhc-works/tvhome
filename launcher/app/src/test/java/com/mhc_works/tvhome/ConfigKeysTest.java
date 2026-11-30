@@ -103,17 +103,19 @@ public class ConfigKeysTest {
         assertEquals(100, (int) resolve(ConfigKeys.SKY_INTENSITY, "{\"sky_intensity\": 400}", null, null, null));
         assertEquals(90, (int) resolve(ConfigKeys.CLOCK_WALLPAPER_DIM, null, "{\"clock_wallpaper_dim\": 91}", null,
                 null));
-        assertEquals(30, (int) resolve(ConfigKeys.WATCH_COUNT, null, null, null, "{\"watch_count\": 50}"));
+        // watch_count is not clamped: WatchHistory turns a number Settings never offers into the default.
+        assertEquals(20, WatchHistory.validCount(resolve(ConfigKeys.WATCH_COUNT, null, null, null,
+                "{\"watch_count\": 5}")));
     }
 
     @Test public void writesAreTypeCheckedAndClampedByTheKey() throws Exception {
         assertEquals(8, UserSettings.stored(ConfigKeys.COLUMNS, 12));
         assertEquals("[83,176]", UserSettings.stored(ConfigKeys.SETTINGS_KEY_KEYCODES, new int[]{83, 176}).toString());
-        JSONObject config = new JSONObject().put("watch_count", 20);
-        UserSettings.put(config, ConfigKeys.WATCH_COUNT, 5);
-        assertEquals(10, config.getInt("watch_count"));
-        UserSettings.put(config, ConfigKeys.WATCH_COUNT, null);
-        assertFalse(config.has("watch_count"));
+        JSONObject config = new JSONObject().put("sky_intensity", 20);
+        UserSettings.put(config, ConfigKeys.SKY_INTENSITY, 500);
+        assertEquals(100, config.getInt("sky_intensity"));
+        UserSettings.put(config, ConfigKeys.SKY_INTENSITY, null);
+        assertFalse(config.has("sky_intensity"));
         try {
             UserSettings.stored(ConfigKeys.ANIMATIONS, "true");
             throw new AssertionError("a boolean setting took a string");

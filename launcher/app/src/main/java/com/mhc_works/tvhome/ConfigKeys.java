@@ -130,7 +130,9 @@ final class ConfigKeys {
             strings("home_rows", R.array.home_rows, XML | PROFILE | THEME | BACKED_UP);
     static final ConfigKey<List<String>> HOME_ORDER = strings("home_order", 0, VIEWER | BACKED_UP);
     static final ConfigKey<List<String>> HOME_ROWS_OFF = strings("home_rows_off", 0, VIEWER | BACKED_UP);
-    static final ConfigKey<Integer> WATCH_COUNT = integer("watch_count", 0, 20, 10, 30, VIEWER | BACKED_UP);
+    /** 10, 20 or 30; any other stored number gives the default (WatchHistory#validCount), so no clamping here. */
+    static final ConfigKey<Integer> WATCH_COUNT =
+            integer("watch_count", 0, 20, Integer.MIN_VALUE, Integer.MAX_VALUE, VIEWER | BACKED_UP);
     static final ConfigKey<Integer> WATCH_MAX_AGE_DAYS =
             integer("watch_max_age_days", 0, 0, 0, 3650, VIEWER | BACKED_UP);
 
