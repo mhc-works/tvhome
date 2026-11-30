@@ -316,20 +316,8 @@ final class Artwork {
         }
     }
 
-    private static String text(String url) throws IOException {
-        HttpURLConnection c = open(url);
-        try {
-            int code = c.getResponseCode();
-            if (code == 404) return null;
-            if (code != 200) throw new IOException("HTTP " + code);
-            return new String(StoredText.readAll(c.getInputStream(), MAX_JSON_BYTES), StandardCharsets.UTF_8);
-        } finally {
-            c.disconnect();
-        }
-    }
-
-    /** Saves an image to out through a temp file; false on 404 or anything that is not an image. */
-    private static boolean download(String url, File out) throws IOException {
+    /** Saves an image to out through a temp file; false on 404 or anything that is not an image. Also ImageCache's. */
+    static boolean download(String url, File out) throws IOException {
         if (!mayLoad(url)) return false; // a refused address is a miss, which the index remembers
         HttpURLConnection c = open(url);
         try {
