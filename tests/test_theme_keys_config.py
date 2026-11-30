@@ -3,7 +3,7 @@
 The switch recipe in AGENTS.md asks for a row in that table for every key it adds, because the table
 is what a theme author reads and the launcher itself says nothing: an unknown key is ignored, so a
 reader who sets one the table never names has no way to tell a typo from a key that does not exist.
-`input_sources` is in the table marked "config.xml only", so the table is meant to cover those too -
+Some rows are marked "config.xml only", so the table is meant to cover those keys too -
 and `settings_fallback_components`, the list SystemSettings.java walks when nothing usable answers the
 standard Settings action, was the one entry missing. A reader whose Settings action opens nothing had
 nothing to look up, and the row now says why: the three vendor screens it ships with, the `CTSDummy`
