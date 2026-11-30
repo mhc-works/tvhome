@@ -17,6 +17,7 @@ import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 import java.util.concurrent.Executors;
 
@@ -118,9 +119,13 @@ final class ImageCache {
         target.setTag(null);
     }
 
-    /** Runs a blocking job (a backdrop's decode and composition) on this loader's thread. */
+    /** Runs a blocking job (a backdrop's decode and composition) on this loader's thread; dropped after close(). */
     void run(Runnable job) {
-        if (!bg.isShutdown()) bg.execute(job);
+        try {
+            bg.execute(job);
+        } catch (RejectedExecutionException closed) {
+            // Hero's lookup thread can submit after close(); a check-then-execute would race with it.
+        }
     }
 
     /** Blocking: full colour, at least {@code minWidthPx} wide when the source is (no cache; for the backdrop). */

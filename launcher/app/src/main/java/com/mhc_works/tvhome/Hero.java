@@ -233,7 +233,7 @@ final class Hero {
         try {
             lookups.execute(work);
         } catch (RejectedExecutionException closed) {
-            // A post from the lookup or image thread can still land after close(); its answer has nowhere to go.
+            // close() stopped the pool; a late submit from a queued post or the image thread is dropped.
         }
     }
 
