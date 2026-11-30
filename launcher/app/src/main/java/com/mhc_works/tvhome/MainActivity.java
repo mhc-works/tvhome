@@ -890,7 +890,7 @@ public class MainActivity extends Activity implements CardRow.Listener {
             }, 500);
             return;
         }
-        if (openLiveTvAfterBoot()) return;
+        if (openAfterBoot()) return;
         updateDate();
         // Callbacks keep the network and Inputs buttons current in the background; this refresh only catches anything
         // missed, and its binder calls would hold up the first frame back on Home, so later resumes run it after that frame.
@@ -2438,15 +2438,20 @@ public class MainActivity extends Activity implements CardRow.Listener {
         btnInputs.setVisibility(any ? View.VISIBLE : View.GONE);
     }
 
-    /** boot_to_live_tv: the first time Home comes up after the TV starts, open the Live TV app instead. Once per
-     *  boot, keyed on Settings.Global.BOOT_COUNT, so a later Home press stays on Home. */
-    private boolean openLiveTvAfterBoot() {
-        if (!bootToLiveTv) return false;
-        int boot = Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, -1);
-        SharedPreferences prefs = getSharedPreferences("boot", MODE_PRIVATE);
-        if (boot < 0 || prefs.getInt("live_tv_boot", -1) == boot) return false;
-        prefs.edit().putInt("live_tv_boot", boot).apply();
-        Intent i = liveTvIntent();
+    /** open_on_start_choice and boot_to_live_tv: the first time Home comes up after the TV starts, open the picked
+     *  app, else the Live TV app. Once per boot, keyed on Settings.Global.BOOT_COUNT, so a later Home press stays
+     *  on Home. A picked app that is gone falls back to Live TV. */
+    private boolean openAfterBoot() {
+        String pick = cfg.get(ConfigKeys.OPEN_ON_START_CHOICE) ? cfg.get(ConfigKeys.OPEN_ON_START) : "";
+        if (!bootToLiveTv && pick.isEmpty()) return false;
+        int boot = OpenOnStart.boot(this);
+        SharedPreferences prefs = getSharedPreferences(OpenOnStart.BOOT_PREFS, MODE_PRIVATE);
+        int handled = prefs.getInt(OpenOnStart.BOOT_KEY, -1);
+        if (boot < 0 || handled == boot) return false;
+        prefs.edit().putInt(OpenOnStart.BOOT_KEY, boot).apply();
+        Intent i = OpenOnStart.due(boot, handled, pick, getPackageName())
+                ? OpenOnStart.intent(getPackageManager(), pick) : null;
+        if (i == null && bootToLiveTv) i = liveTvIntent();
         if (i == null) return false;
         open(i);
         return true;
