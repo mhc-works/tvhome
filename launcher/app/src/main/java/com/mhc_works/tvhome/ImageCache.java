@@ -12,11 +12,8 @@ import android.widget.ImageView;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -26,7 +23,6 @@ import java.util.concurrent.Executors;
 /** Card pictures (watch artwork) decoded off the main thread, downsampled to the card, kept in a small cache. */
 final class ImageCache {
     private static final int CACHE_BYTES = 12 * 1024 * 1024;
-    private static final int TIMEOUT_MS = 5_000;
     private static final int MAX_BYTES = 4 * 1024 * 1024;
     /** A failure may pass: Home starts before the Wi-Fi is up, or the viewer agrees to go online later. */
     static final long RETRY_MS = 60_000;
@@ -132,10 +128,6 @@ final class ImageCache {
         return decode(source, minWidthPx, Bitmap.Config.ARGB_8888);
     }
 
-    private Bitmap decode(String source, int widthPx) {
-        return decode(source, widthPx, Bitmap.Config.RGB_565);
-    }
-
     private Bitmap decode(String source, int widthPx, Bitmap.Config config) {
         try {
             byte[] bytes = read(source);
@@ -170,37 +162,15 @@ final class ImageCache {
     private byte[] fetchCached(String source) throws IOException {
         File dir = Artwork.cacheDir(ctx);
         File file = new File(dir, Artwork.sha1(source));
-        if (file.isFile() && file.length() > 0) {
-            file.setLastModified(System.currentTimeMillis());
-            try (InputStream in = new FileInputStream(file)) {
-                return StoredText.readAll(in, MAX_BYTES);
-            }
+        if (!file.isFile() || file.length() == 0) {
+            // Card pictures have no switch of their own: only the viewer's consent lets one be fetched.
+            if (!OnlineConsent.maySend(ctx, true) || !(dir.isDirectory() || dir.mkdirs())) return null;
+            if (!Artwork.download(source, file)) return null;
+            Artwork.trim(dir, file.getName());
         }
-        // Card pictures have no switch of their own: only the viewer's consent lets one be fetched.
-        if (!OnlineConsent.maySend(ctx, true)) return null;
-        byte[] bytes = fetch(source);
-        if (bytes != null && (dir.isDirectory() || dir.mkdirs())) {
-            File tmp = new File(dir, file.getName() + ".tmp");
-            try (FileOutputStream out = new FileOutputStream(tmp)) {
-                out.write(bytes);
-            }
-            if (!tmp.renameTo(file)) tmp.delete();
-            Artwork.trim(dir, null);
-        }
-        return bytes;
-    }
-
-    private byte[] fetch(String source) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(source).openConnection();
-        connection.setConnectTimeout(TIMEOUT_MS);
-        connection.setReadTimeout(TIMEOUT_MS);
-        try {
-            if (connection.getResponseCode() != 200) return null;
-            try (InputStream in = connection.getInputStream()) {
-                return StoredText.readAll(in, MAX_BYTES);
-            }
-        } finally {
-            connection.disconnect();
+        file.setLastModified(System.currentTimeMillis());
+        try (InputStream in = new FileInputStream(file)) {
+            return StoredText.readAll(in, MAX_BYTES);
         }
     }
 }
