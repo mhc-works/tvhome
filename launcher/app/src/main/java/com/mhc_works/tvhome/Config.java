@@ -3,7 +3,6 @@ package com.mhc_works.tvhome;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
-import android.graphics.Color;
 import android.os.Build;
 import android.os.Environment;
 import android.util.Log;
@@ -182,6 +181,15 @@ final class Config {
     /** The clock screensaver's coloured glow; false leaves the clock on plain black, e.g. for an OLED (config.xml, clock_glow). */
     final boolean clockGlow;
 
+    /** Every key's value by name, from {@link ConfigKeys#resolve}. */
+    private final Map<String, Object> values;
+
+    /** The value of {@code key} through the four Schichten. */
+    @SuppressWarnings("unchecked")
+    <T> T get(ConfigKey<T> key) {
+        return (T) values.get(key.name);
+    }
+
     private Config(List<String> dockApps, List<String> hiddenApps, String liveTvPackage, String liveTvAction,
                    String liveTvInputId, String liveTvBanner, String liveTvChannelList,
                    Map<String, String> launchActions,
@@ -201,7 +209,8 @@ final class Config {
                    boolean tileMenu, Map<String, Set<String>> wallpaperMoods, boolean gamepadPassthrough,
                    boolean consumeVolumeKeys, boolean powerOnHome, boolean clockWallpaper, int clockWallpaperDim,
                    boolean clockGlow, boolean onlineArtwork, boolean senderlogo,
-                   HomeRows.State homeRows, HomeRows.State homeRowsDefault) {
+                   HomeRows.State homeRows, HomeRows.State homeRowsDefault, Map<String, Object> values) {
+        this.values = values;
         this.onlineArtwork = onlineArtwork;
         this.senderlogo = senderlogo;
         this.homeRows = homeRows;
@@ -333,69 +342,145 @@ final class Config {
     }
 
     static Config load(Context ctx) {
-        Resources res = ctx.getResources();
-        List<String> dock = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.dock_apps)));
-        List<String> hidden = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.hidden_apps)));
-        String liveTv = res.getString(R.string.live_tv_package).trim();
-        String liveTvAction = res.getString(R.string.live_tv_action).trim();
-        String liveTvInputId = res.getString(R.string.live_tv_input_id).trim();
-        String liveTvBanner = res.getString(R.string.live_tv_banner).trim();
-        String liveTvChannelList = res.getString(R.string.live_tv_channel_list).trim();
-        List<String> launchActions = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.launch_actions)));
-        List<String> appLabels = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.app_labels)));
-        List<String> appBanners = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.app_banners)));
-        String panelService = res.getString(R.string.source_panel_service).trim();
-        String panelAction = res.getString(R.string.source_panel_action).trim();
-        String panelExtra = res.getString(R.string.source_panel_extra).trim();
-        boolean coocaaSources = res.getBoolean(R.bool.coocaa_sources);
-        String inputAction = res.getString(R.string.input_action).trim();
-        String inputUriScheme = res.getString(R.string.input_uri_scheme).trim();
-        int columns = res.getInteger(R.integer.columns);
-        boolean animations = res.getBoolean(R.bool.animations);
-        boolean advancedEffects = res.getBoolean(R.bool.advanced_effects);
-        boolean shamsi = res.getBoolean(R.bool.shamsi_date);
-        boolean moduleCards = res.getBoolean(R.bool.module_cards);
-        boolean reducedMotion = res.getBoolean(R.bool.reduced_motion);
-        boolean bootToLiveTv = res.getBoolean(R.bool.boot_to_live_tv);
-        boolean openOnStartChoice = res.getBoolean(R.bool.open_on_start_choice);
-        boolean onlineArtwork = res.getBoolean(R.bool.online_artwork);
-        boolean senderlogo = res.getBoolean(R.bool.senderlogo);
-        List<String> homeRows = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.home_rows)));
-        boolean showNetworkPill = res.getBoolean(R.bool.show_network_pill);
-        boolean wallpaperTrueColor = res.getBoolean(R.bool.wallpaper_true_color);
-        boolean wallpaperCaptions = res.getBoolean(R.bool.wallpaper_captions);
-        boolean tileMenu = res.getBoolean(R.bool.tile_menu);
-        String vpn = res.getString(R.string.vpn_app).trim();
-        boolean homeSettings = res.getBoolean(R.bool.show_home_settings_shortcut);
-        boolean showStats = res.getBoolean(R.bool.show_stats);
-        boolean library = res.getBoolean(R.bool.app_library);
-        boolean librarySelection = res.getBoolean(R.bool.app_library_selection);
-        boolean libraryOkOpens = res.getBoolean(R.bool.library_ok_opens);
-        int background = 0xFF000000;
-        int skyIntensity = res.getInteger(R.integer.sky_intensity);
-        int[] settingsKeycodes = res.getIntArray(R.array.settings_key_keycodes);
-        boolean settingsKeyPanel = res.getBoolean(R.bool.settings_key_panel);
-        int[] inputKeycodes = res.getIntArray(R.array.input_key_keycodes);
-        boolean handleViewInputs = res.getBoolean(R.bool.handle_view_inputs);
-        List<String> appKeys = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.app_keys)));
-        String[] inputSources = res.getStringArray(R.array.input_sources);
-        int appButtonScancode = res.getInteger(R.integer.app_button_scancode);
-        String stockHomeRedirect = res.getString(R.string.stock_home_redirect).trim();
-        int idleClockMinutes = res.getInteger(R.integer.home_idle_clock_minutes);
-        boolean keyFilter = res.getBoolean(R.bool.key_filter);
-        boolean gamepadPassthrough = res.getBoolean(R.bool.gamepad_passthrough);
-        boolean consumeVolumeKeys = res.getBoolean(R.bool.consume_volume_keys);
-        boolean powerOnHome = res.getBoolean(R.bool.power_on_home);
-        Map<String, Set<String>> wallpaperMoods = moods(res.getString(R.string.wallpaper_moods));
-        boolean clockWallpaper = res.getBoolean(R.bool.clock_wallpaper);
-        int clockWallpaperDim = res.getInteger(R.integer.clock_wallpaper_dim);
-        boolean clockGlow = res.getBoolean(R.bool.clock_glow);
         File dir = dir(ctx);
         File file = dir != null ? new File(dir, FILE_NAME) : null;
         boolean mounted = Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
-        // config.xml, then this TV's device profile, then the pushed theme, then the TV's own choice.
-        JSONObject theme = overlay(profile(ctx), readOverlay(ctx, file, mounted));
+        JSONObject theme = readOverlay(ctx, file, mounted);
         JSONObject user = UserSettings.read(ctx);
+        // A theme push or reset invalidates choices made on the TV. On first use, remember the
+        // current theme without clearing choices from an older launcher version.
+        SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
+        // Unmounted storage looks like a theme reset; compare only once the file is readable.
+        if (mounted) syncThemeChoices(choices, dir, file);
+        return from(xmlLayer(ctx.getResources()), profile(ctx), theme, user, choices.getAll(), dir);
+    }
+
+    /** One key through the four Schichten, read fresh; for a module that needs a single setting. Blocking. */
+    static <T> T read(Context ctx, ConfigKey<T> key) {
+        JSONObject xml = new JSONObject();
+        try {
+            if (key.xmlRes != 0) xml.put(key.name, xmlValue(ctx.getResources(), key));
+        } catch (JSONException e) {
+            xml = null;
+        }
+        JSONObject profile = key.allowedIn(ConfigKey.PROFILE) ? profile(ctx) : null;
+        JSONObject theme = key.allowedIn(ConfigKey.THEME) ? theme(ctx) : null;
+        Map<String, ?> prefs = key.inPrefs()
+                ? ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE).getAll() : null;
+        return ConfigKeys.resolve(key, xml, profile, theme, viewer(UserSettings.config(ctx), prefs));
+    }
+
+    /** The config.xml Schicht: every key with a resource, as the JSON a theme would write. */
+    static JSONObject xmlLayer(Resources res) {
+        JSONObject out = new JSONObject();
+        for (ConfigKey<?> key : ConfigKeys.all()) {
+            if (key.xmlRes == 0) continue;
+            try {
+                out.put(key.name, xmlValue(res, key));
+            } catch (JSONException e) {
+                Log.w(TAG, "config.xml " + key.name + ": " + e.getMessage());
+            }
+        }
+        return out;
+    }
+
+    private static Object xmlValue(Resources res, ConfigKey<?> key) throws JSONException {
+        switch (key.shape) {
+            case BOOL: return res.getBoolean(key.xmlRes);
+            case INT: return res.getInteger(key.xmlRes);
+            case STRINGS: return new JSONArray(Arrays.asList(res.getStringArray(key.xmlRes)));
+            case INTS: return new JSONArray(res.getIntArray(key.xmlRes));
+            default: return res.getString(key.xmlRes);
+        }
+    }
+
+    /**
+     * The viewer's Schicht: the choices in {@link UserSettings}, with the ones Launcher settings keeps in
+     * {@link #SETTINGS_NAME} ({@link ConfigKey#PREFS}) on top. Copies, never changes, its arguments.
+     */
+    static JSONObject viewer(JSONObject userConfig, Map<String, ?> prefs) {
+        JSONObject out = overlay(null, userConfig);
+        if (out == null) out = new JSONObject();
+        if (prefs == null) return out;
+        for (ConfigKey<?> key : ConfigKeys.all()) {
+            Object value = key.inPrefs() ? prefs.get(key.name) : null;
+            if (value == null) continue;
+            try {
+                out.put(key.name, value);
+            } catch (JSONException ignored) {
+                // a value JSON cannot hold is no choice
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Home's settings from the four Schichten. Plain Java, so the layer order is testable: {@code xml} is
+     * {@link #xmlLayer}, {@code userRoot} the whole {@link UserSettings} file, {@code prefs} {@link #SETTINGS_NAME}.
+     */
+    static Config from(JSONObject xml, JSONObject profile, JSONObject themeFile, JSONObject userRoot,
+                       Map<String, ?> prefs, File dir) {
+        JSONObject user = userRoot == null ? new JSONObject() : userRoot;
+        Map<String, Object> values = ConfigKeys.resolve(xml, profile, themeFile,
+                viewer(user.optJSONObject(UserSettings.CONFIG), prefs));
+        List<String> dock = xmlStrings(xml, "dock_apps");
+        List<String> hidden = xmlStrings(xml, "hidden_apps");
+        String liveTv = xml.optString("live_tv_package").trim();
+        String liveTvAction = xml.optString("live_tv_action").trim();
+        String liveTvInputId = xml.optString("live_tv_input_id").trim();
+        String liveTvBanner = xml.optString("live_tv_banner").trim();
+        String liveTvChannelList = xml.optString("live_tv_channel_list").trim();
+        List<String> launchActions = xmlStrings(xml, "launch_actions");
+        List<String> appLabels = xmlStrings(xml, "app_labels");
+        List<String> appBanners = xmlStrings(xml, "app_banners");
+        String panelService = xml.optString("source_panel_service").trim();
+        String panelAction = xml.optString("source_panel_action").trim();
+        String panelExtra = xml.optString("source_panel_extra").trim();
+        boolean coocaaSources = xml.optBoolean("coocaa_sources");
+        String inputAction = xml.optString("input_action").trim();
+        String inputUriScheme = xml.optString("input_uri_scheme").trim();
+        int columns = xml.optInt("columns");
+        boolean animations = xml.optBoolean("animations");
+        boolean advancedEffects = xml.optBoolean("advanced_effects");
+        boolean shamsi = xml.optBoolean("shamsi_date");
+        boolean moduleCards = xml.optBoolean("module_cards");
+        boolean reducedMotion = xml.optBoolean("reduced_motion");
+        boolean bootToLiveTv = xml.optBoolean("boot_to_live_tv");
+        boolean openOnStartChoice = xml.optBoolean("open_on_start_choice");
+        boolean onlineArtwork = xml.optBoolean("online_artwork");
+        boolean senderlogo = xml.optBoolean("senderlogo");
+        List<String> homeRows = xmlStrings(xml, "home_rows");
+        boolean showNetworkPill = xml.optBoolean("show_network_pill");
+        boolean wallpaperTrueColor = xml.optBoolean("wallpaper_true_color");
+        boolean wallpaperCaptions = xml.optBoolean("wallpaper_captions");
+        boolean tileMenu = xml.optBoolean("tile_menu");
+        String vpn = xml.optString("vpn_app").trim();
+        boolean homeSettings = xml.optBoolean("show_home_settings_shortcut");
+        boolean showStats = xml.optBoolean("show_stats");
+        boolean library = xml.optBoolean("app_library");
+        boolean librarySelection = xml.optBoolean("app_library_selection");
+        boolean libraryOkOpens = xml.optBoolean("library_ok_opens");
+        int background = 0xFF000000;
+        int skyIntensity = xml.optInt("sky_intensity");
+        int[] settingsKeycodes = xmlInts(xml, "settings_key_keycodes");
+        boolean settingsKeyPanel = xml.optBoolean("settings_key_panel");
+        int[] inputKeycodes = xmlInts(xml, "input_key_keycodes");
+        boolean handleViewInputs = xml.optBoolean("handle_view_inputs");
+        List<String> appKeys = xmlStrings(xml, "app_keys");
+        String[] inputSources = xmlStrings(xml, "input_sources").toArray(new String[0]);
+        int appButtonScancode = xml.optInt("app_button_scancode");
+        String stockHomeRedirect = xml.optString("stock_home_redirect").trim();
+        int idleClockMinutes = xml.optInt("home_idle_clock_minutes");
+        boolean keyFilter = xml.optBoolean("key_filter");
+        boolean gamepadPassthrough = xml.optBoolean("gamepad_passthrough");
+        boolean consumeVolumeKeys = xml.optBoolean("consume_volume_keys");
+        boolean powerOnHome = xml.optBoolean("power_on_home");
+        Map<String, Set<String>> wallpaperMoods = moods(xml.optString("wallpaper_moods"));
+        boolean clockWallpaper = xml.optBoolean("clock_wallpaper");
+        int clockWallpaperDim = xml.optInt("clock_wallpaper_dim");
+        boolean clockGlow = xml.optBoolean("clock_glow");
+        // config.xml, then this TV's device profile, then the pushed theme, then the TV's own choice.
+        JSONObject theme = overlay(profile, themeFile);
         JSONObject json = overlay(theme, user.optJSONObject(UserSettings.CONFIG));
         // The defaults come from config.xml, the profile and the theme; the TV's own choice is laid over them below.
         if (theme != null) homeRows = stringList(theme, "home_rows", homeRows);
@@ -459,15 +544,11 @@ final class Config {
         }
         Set<String> hiddenOnTv = HiddenItems.apps(HiddenItems.keys(HiddenItems.decode(user.optJSONArray(UserSettings.HIDDEN))));
         for (String pkg : hiddenOnTv) if (!hidden.contains(pkg)) hidden.add(pkg);
-        // A theme push or reset invalidates choices made on the TV. On first use, remember the
-        // current theme without clearing choices from an older launcher version.
-        SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
-        // Unmounted storage looks like a theme reset; compare only once the file is readable.
-        if (mounted) syncThemeChoices(choices, dir, file);
-        int chosenColumns = choices.getInt("columns", columns);
-        if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
-        animations = choices.getBoolean("animations", animations);
-        advancedEffects = choices.getBoolean("advanced_effects", advancedEffects);
+        Map<String, ?> choices = prefs == null ? Collections.emptyMap() : prefs;
+        if (choices.get("columns") instanceof Integer) columns = (Integer) choices.get("columns");
+        if (choices.get("animations") instanceof Boolean) animations = (Boolean) choices.get("animations");
+        Object effects = choices.get("advanced_effects");
+        if (effects instanceof Boolean) advancedEffects = (Boolean) effects;
         File wallpaper = dir != null ? new File(dir, WALLPAPER_NAME) : null;
         if (wallpaper != null && !(wallpaper.isFile() && wallpaper.length() > 0)) wallpaper = null;
         // A theme can also switch the wallpaper off while the file is still there.
@@ -486,7 +567,8 @@ final class Config {
         if (wallpapers.isEmpty() && wallpaper != null) wallpapers.add(wallpaper);
         // An on-TV wallpaper pick overrides the theme: a filename from the wallpapers/
         // collection, or "none". Unset means the theme decides (off by default).
-        String wallpaperChoice = choices.getString(WALLPAPER_CHOICE_KEY, null);
+        String wallpaperChoice = choices.get(WALLPAPER_CHOICE_KEY) instanceof String
+                ? (String) choices.get(WALLPAPER_CHOICE_KEY) : null;
         List<File> chosen = WallpaperRotation.chosen(dir == null ? Collections.emptyList()
                 : WallpaperRotation.images(new File(dir, "wallpapers")), wallpaper, wallpaperChoice);
         if (chosen != null) {
@@ -511,7 +593,7 @@ final class Config {
                 wallpaperCaptions, handleViewInputs, tileMenu, wallpaperMoods, gamepadPassthrough, consumeVolumeKeys, powerOnHome,
                 clockWallpaper, Math.max(0, Math.min(90, clockWallpaperDim)), clockGlow, onlineArtwork, senderlogo,
                 HomeRows.fromUser(HomeRows.defaults(homeRows), user.optJSONObject(UserSettings.CONFIG)),
-                HomeRows.defaults(homeRows));
+                HomeRows.defaults(homeRows), values);
     }
 
     /**
@@ -695,6 +777,20 @@ final class Config {
         return Collections.unmodifiableMap(groups);
     }
 
+    private static List<String> xmlStrings(JSONObject xml, String key) {
+        List<String> out = new ArrayList<>();
+        JSONArray a = xml.optJSONArray(key);
+        for (int i = 0; a != null && i < a.length(); i++) out.add(a.optString(i));
+        return out;
+    }
+
+    private static int[] xmlInts(JSONObject xml, String key) {
+        JSONArray a = xml.optJSONArray(key);
+        int[] out = new int[a == null ? 0 : a.length()];
+        for (int i = 0; i < out.length; i++) out[i] = a.optInt(i);
+        return out;
+    }
+
     private static String string(JSONObject o, String key, String fallback) {
         Object v = o.opt(key);
         return v instanceof String ? ((String) v).trim() : fallback;
@@ -713,14 +809,8 @@ final class Config {
     }
 
     private static int color(JSONObject o, String key, int fallback) {
-        Object v = o.opt(key);
-        if (!(v instanceof String)) return fallback;
-        try {
-            int c = Color.parseColor(((String) v).trim());
-            return c | 0xFF000000;   // always opaque: the window behind is black anyway
-        } catch (IllegalArgumentException e) {
-            return fallback;
-        }
+        Integer c = ConfigKeys.color(o.opt(key));
+        return c == null ? fallback : c;
     }
 
     /** Positive keycodes only (vendor remotes use codes in the thousands); a list with anything else in it is ignored as a whole. */

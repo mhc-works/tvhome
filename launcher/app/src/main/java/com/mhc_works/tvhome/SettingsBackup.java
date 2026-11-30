@@ -1,52 +1,25 @@
 package com.mhc_works.tvhome;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
  * A file with the choices made on the TV: {@code {"kind": "tvhome-settings", "version": 1, "config": {...},
  * "hidden": [...], "watchlist": [...]}}. "config" carries the remote button mappings too (app_keys,
- * settings_key_keycodes, input_key_keycodes). Only the keys listed in {@link #KEYS} are written or read back, so
- * nothing else the launcher keeps can end up in a backup.
+ * settings_key_keycodes, input_key_keycodes). Only the keys {@link ConfigKeys} marks backed up are written or read
+ * back, so nothing else the launcher keeps can end up in a backup.
  */
 final class SettingsBackup {
     static final String KIND = "tvhome-settings";
     static final int VERSION = 1;
     static final String FILE_NAME = "launcher-settings.json";
     static final int MAX_BYTES = 256 * 1024;
-
-    private enum Type { STRING, BOOL, INT, STRINGS, INTS }
-
-    private static final Map<String, Type> KEYS = new LinkedHashMap<>();
-
-    static {
-        for (String k : new String[]{"live_tv_package", "live_tv_action", "source_panel_service", "source_panel_action",
-                "input_action", "vpn_app", "background_color"}) KEYS.put(k, Type.STRING);
-        for (String k : new String[]{"animations", "advanced_effects", "shamsi_date", "module_cards", "reduced_motion",
-                "online_artwork", "senderlogo", "show_home_settings_shortcut", "show_stats", "app_library",
-                "settings_key_panel",
-                "wallpaper", "show_network_pill", "wallpaper_true_color", Scores.SWITCH}) {
-            KEYS.put(k, Type.BOOL);
-        }
-        for (String k : new String[]{"columns", "sky_intensity", "wallpaper_rotation_minutes", "wallpaper_dim",
-                "home_idle_clock_minutes", WatchHistory.MAX_AGE_KEY, WatchHistory.COUNT_KEY}) {
-            KEYS.put(k, Type.INT);
-        }
-        for (String k : new String[]{"dock_apps", "hidden_apps", "app_keys", HomeRows.LEGACY_KEY, HomeRows.ORDER_KEY,
-                HomeRows.OFF_KEY, AppChoices.PRESETS_APPLIED}) {
-            KEYS.put(k, Type.STRINGS);
-        }
-        for (String k : new String[]{"settings_key_keycodes", "input_key_keycodes"}) KEYS.put(k, Type.INTS);
-    }
 
     private SettingsBackup() { }
 
@@ -85,9 +58,9 @@ final class SettingsBackup {
         JSONObject root = UserSettings.migrate(userRoot);
         JSONObject config = new JSONObject();
         JSONObject have = root.getJSONObject(UserSettings.CONFIG);
-        for (Map.Entry<String, Type> key : KEYS.entrySet()) {
-            Object value = have.opt(key.getKey());
-            if (value != null && fits(key.getValue(), value)) config.put(key.getKey(), value);
+        for (ConfigKey<?> key : keys()) {
+            Object value = have.opt(key.name);
+            if (value != null && ConfigKeys.fits(key, value)) config.put(key.name, value);
         }
         return new JSONObject().put("kind", KIND).put("version", VERSION).put("config", config)
                 .put("hidden", HiddenItems.encode(HiddenItems.decode(root.getJSONArray(UserSettings.HIDDEN))))
@@ -111,9 +84,9 @@ final class SettingsBackup {
         JSONObject config = root.optJSONObject("config");
         for (Iterator<String> it = config == null ? new JSONObject().keys() : config.keys(); it.hasNext(); ) {
             String key = it.next();
-            Type type = KEYS.get(key);
+            ConfigKey<?> type = ConfigKeys.named(key);
             Object value = config.opt(key);
-            if (type == null || !fits(type, value)) {
+            if (type == null || !type.backedUp() || !ConfigKeys.fits(type, value)) {
                 out.skipped.add(key);
                 continue;
             }
@@ -171,19 +144,10 @@ final class SettingsBackup {
         userRoot.put(UserSettings.WATCHLIST, Merkliste.encode(watchlist));
     }
 
-    private static boolean fits(Type type, Object v) {
-        switch (type) {
-            case STRING: return v instanceof String;
-            case BOOL: return v instanceof Boolean;
-            case INT: return v instanceof Integer || v instanceof Long;
-            case STRINGS: return all((JSONArray) (v instanceof JSONArray ? v : null), String.class);
-            default: return all((JSONArray) (v instanceof JSONArray ? v : null), Number.class);
-        }
-    }
-
-    private static boolean all(JSONArray a, Class<?> type) {
-        if (a == null) return false;
-        for (int i = 0; i < a.length(); i++) if (!type.isInstance(a.opt(i))) return false;
-        return true;
+    /** The keys a backup carries, from the table. */
+    static List<ConfigKey<?>> keys() {
+        List<ConfigKey<?>> out = new ArrayList<>();
+        for (ConfigKey<?> key : ConfigKeys.all()) if (key.backedUp()) out.add(key);
+        return out;
     }
 }

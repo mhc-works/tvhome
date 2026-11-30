@@ -30,7 +30,7 @@ SCREENSHOT_WANTED = {"gamepad_passthrough", "clock_wallpaper", "clock_wallpaper_
     "input_key_keycodes", "input_sources", "input_uri_scheme", "key_filter", "launch_actions",
     "live_tv_action", "live_tv_input_id", "live_tv_package", "module_cards", "race_calendar",
     "reduced_motion", "settings_fallback_components",
-    "settings_key_keycodes", "shamsi_date", "show_home_settings_shortcut", "show_network_pill",
+    "settings_key_keycodes", "settings_key_scancodes", "ratings", "shamsi_date", "show_home_settings_shortcut", "show_network_pill",
     "show_stats", "source_panel_action", "source_panel_extra", "source_panel_service",
     "stock_home_redirect", "tile_menu", "vpn_app", "wallpaper", "wallpaper_captions",
     "wallpaper_dim", "wallpaper_moods", "wallpaper_order", "wallpaper_true_color",

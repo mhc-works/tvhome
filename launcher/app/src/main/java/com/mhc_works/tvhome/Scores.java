@@ -26,7 +26,7 @@ import java.util.Locale;
  * request. The key is never logged or shown.
  */
 final class Scores {
-    static final String KEY = InternetKeys.OMDB, SWITCH = "ratings";
+    static final String KEY = InternetKeys.OMDB, SWITCH = ConfigKeys.RATINGS.name;
     private static final String TAG = "TvHome.Scores";
     private static final String OMDB = "https://www.omdbapi.com/?apikey=";
     private static final String CACHE_NAME = "scores.json";
@@ -111,10 +111,9 @@ final class Scores {
         return InternetKeys.asks(OnlineConsent.maySend(ctx, switchOn(ctx)), true, apiKey(ctx));
     }
 
-    /** The Bewertungen switch alone (on unless turned off on the TV or by the theme). Blocking. */
+    /** The Bewertungen switch alone, through every Schicht (the Geräteprofil can turn it off too). Blocking. */
     static boolean switchOn(Context ctx) {
-        JSONObject merged = Config.overlay(Config.theme(ctx), UserSettings.config(ctx));
-        return merged == null || merged.optBoolean(SWITCH, true);
+        return Config.read(ctx, ConfigKeys.RATINGS);
     }
 
     /** The cache key: one entry per title, kind and year asked for. */

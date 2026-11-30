@@ -28,7 +28,7 @@ def read(relative):
 
 
 CONFIG_XML = read("launcher/app/src/main/res/values/config.xml")
-CONFIG_JAVA = read("launcher/app/src/main/java/com/mhc_works/tvhome/Config.java")
+CONFIG_JAVA = read("launcher/app/src/main/java/com/mhc_works/tvhome/ConfigKeys.java")
 REMOTE_KEYS = read("launcher/app/src/main/java/com/mhc_works/tvhome/RemoteKeys.java")
 HOME_KEY = read("launcher/app/src/main/java/com/mhc_works/tvhome/HomeKeyService.java")
 INPUT_KEY = read("launcher/app/src/main/java/com/mhc_works/tvhome/InputKeyService.java")
@@ -43,14 +43,8 @@ class TestKeyFilterWiring(unittest.TestCase):
                       "config.xml must define key_filter with default true so existing installs are unchanged")
 
     def test_config_reads_resource_and_theme_override(self):
-        self.assertIn('R.bool.key_filter', CONFIG_JAVA,
-                      "Config must read the key_filter resource")
-        self.assertIn('"key_filter"', CONFIG_JAVA,
-                      "Config must accept a theme config.json \"key_filter\" override")
-        self.assertRegex(CONFIG_JAVA, r'\bboolean keyFilter\b',
-                         "Config must carry a keyFilter field")
-        self.assertIn('this.keyFilter = keyFilter', CONFIG_JAVA,
-                      "Config constructor must store keyFilter")
+        self.assertIn('bool("key_filter", R.bool.key_filter, true, ALL)', CONFIG_JAVA,
+                      "the table must read key_filter from config.xml and let every Schicht set it")
 
     def test_apply_key_filter_clears_the_flag(self):
         self.assertIn('applyKeyFilter', REMOTE_KEYS)
