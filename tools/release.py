@@ -46,7 +46,7 @@ DEVICE_PATH_PATTERNS = [re.compile(pattern) for pattern in (
     re.escape(LAUNCHER_JAVA) + r"(TvChannels|TvInputs|LiveTvBanner|InputNames|CoocaaSources|WatchNext)\.java",  # Live TV, channels, vendor sources
     re.escape(LAUNCHER_JAVA) + r"(Grants|BootReceiver)\.java",  # what the TV has granted, the Home choice after an update
     r"themes/[^/]+/config\.json|tvs/template\.json",  # device profiles that tools/theme.sh pushes
-    r"examples/[^/]+/config\.json",  # a TV's example profile: remote scancodes, the Live TV banner
+    r"launcher/app/src/main/assets/profiles/[^/]+\.json",  # the device profiles shipped in the app, chosen by model
     r"launcher/app/src/main/AndroidManifest\.xml",
 )]
 

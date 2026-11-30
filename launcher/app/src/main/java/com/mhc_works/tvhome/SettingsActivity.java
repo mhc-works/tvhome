@@ -606,16 +606,17 @@ public final class SettingsActivity extends Activity {
     }
 
     private List<String> shippedEntries() {
-        return Arrays.asList(getResources().getStringArray(R.array.app_keys));
+        List<String> configXml = Arrays.asList(getResources().getStringArray(R.array.app_keys));
+        return Config.shippedAppKeys(Config.profile(this), configXml);
     }
 
     /** Which press of a button an action page edits. */
     private enum Press { TAP, HOLD, DOUBLE }
 
-    /** The buttons config.xml ships, before anything chosen on the TV; the Settings button with its current default. */
+    /** The buttons config.xml and the device profile ship, before the viewer chose any; with the Settings button. */
     private List<KeyMappings.Mapping> shippedMappings() {
         Config cfg = Config.load(this);
-        return KeyMappings.from(Arrays.asList(getResources().getStringArray(R.array.app_keys)),
+        return KeyMappings.from(shippedEntries(),
                 getResources().getIntArray(R.array.input_key_keycodes), settingsForms(cfg), cfg.settingsKeyPanel,
                 KeyEvent::keyCodeFromString);
     }

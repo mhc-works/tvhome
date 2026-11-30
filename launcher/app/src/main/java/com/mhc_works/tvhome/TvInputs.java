@@ -43,7 +43,7 @@ final class TvInputs {
         TvInputManager tim = (TvInputManager) ctx.getSystemService(Context.TV_INPUT_SERVICE);
         if (tim == null) return Collections.emptyList();
         List<Input> inputs = new ArrayList<>();
-        String[] sources = ctx.getResources().getStringArray(R.array.input_sources);
+        String[] sources = Config.load(ctx).inputSources;
         try {
             for (TvInputInfo info : tim.getTvInputList()) {
                 if (info.isHidden(ctx)) continue;
@@ -161,8 +161,9 @@ final class TvInputs {
 
     /** Switches to the input, remembering it for Recent TV; false when nothing could open it. */
     static boolean open(Context ctx, Input input) {
-        Integer source = mappedSource(ctx.getResources().getStringArray(R.array.input_sources), input.id);
-        boolean started = start(ctx, launchIntents(Config.load(ctx), input, source));
+        Config config = Config.load(ctx);
+        Integer source = mappedSource(config.inputSources, input.id);
+        boolean started = start(ctx, launchIntents(config, input, source));
         if (started) RecentTv.record(ctx, RecentTv.INPUT, input.id);
         return started;
     }

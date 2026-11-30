@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Environment;
 import android.util.Log;
 
@@ -11,6 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -23,6 +25,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,7 +35,8 @@ import java.util.Set;
  * ({@code /sdcard/Android/data/com.mhc_works.tvhome/files/}). Every key in the JSON is optional and an
  * unknown or badly typed key is ignored, so a theme can change the dock and the look without a rebuild:
  * {@code tools/theme.sh themes/<name>} pushes a theme folder there and restarts Home. Choices made in the launcher's
- * Settings on the TV ({@link UserSettings}, same keys) go over both: config.xml, then the theme, then the TV.
+ * Settings on the TV ({@link UserSettings}, same keys) go over all of it. The order, lowest first: config.xml, the
+ * device profile (assets/profiles, chosen by the TV's model), the theme, then the TV's own choice.
  *
  * Read once in {@link MainActivity#onCreate}; nothing here touches the network.
  */
@@ -121,6 +125,8 @@ final class Config {
     final int[] inputKeycodes;
     /** Remote buttons that open an app, "keycode:package" or "KEYCODE_NAME:package" (config.xml app_keys). */
     final List<String> appKeys;
+    /** Vendor source numbers for the Inputs menu, "HW5=23" entries (input_sources, see TvInputs#mappedSource). */
+    final String[] inputSources;
     /** The scancode this remote's App button sends; the key services read it as 801 (app_button_scancode). */
     final int appButtonScancode;
     /** Whether the key services request key filtering (config.xml or theme key_filter); false keeps key
@@ -189,7 +195,7 @@ final class Config {
                    int skyIntensity, int[] settingsKeycodes, boolean settingsKeyPanel,
                    boolean wallpaperEnabled, File wallpaper, List<File> wallpapers, int wallpaperRotationMinutes,
                    int wallpaperDim, String wallpaperOrder, Festival festival, int[] inputKeycodes,
-                   List<String> appKeys, int appButtonScancode, String stockHomeRedirect,
+                   List<String> appKeys, String[] inputSources, int appButtonScancode, String stockHomeRedirect,
                    List<RaceWeekend.Race> raceCalendar,
                    int homeIdleClockMinutes, boolean keyFilter, boolean wallpaperCaptions, boolean handleViewInputs,
                    boolean tileMenu, Map<String, Set<String>> wallpaperMoods, boolean gamepadPassthrough,
@@ -204,6 +210,7 @@ final class Config {
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
         this.appKeys = Collections.unmodifiableList(appKeys);
+        this.inputSources = inputSources;
         this.appButtonScancode = appButtonScancode;
         this.keyFilter = keyFilter;
         this.stockHomeRedirect = stockHomeRedirect;
@@ -269,6 +276,57 @@ final class Config {
                 Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState()));
     }
 
+    /** Opens a bundled asset by file name; in the app it is the asset manager's open under profiles/. */
+    interface AssetOpener {
+        InputStream open(String name) throws IOException;
+    }
+
+    // shortcut: exact Build.MODEL match, a renamed or new model gets no profile; upgrade to a model-to-file list
+    // once a third TV needs it.
+    /** The profile file for a TV model: "Philips Google TV TA5" is philips_google_tv_ta5.json; null for none. */
+    static String profileFileName(String model) {
+        String name = model == null ? "" : model.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_")
+                .replaceAll("^_|_$", "");
+        return name.isEmpty() ? null : name + ".json";
+    }
+
+    /** This model's device profile, a config.json shipped in assets/profiles; null for a model without one. */
+    static JSONObject profile(String model, AssetOpener assets) {
+        String name = profileFileName(model);
+        if (name == null) return null;
+        try (InputStream in = assets.open(name)) {
+            return parse(in);
+        } catch (IOException e) {
+            return null;   // no profile file for this model: config.xml's defaults stand
+        } catch (JSONException e) {
+            Log.w(TAG, "ignoring profile " + name + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    private static JSONObject deviceProfile;
+    private static boolean deviceProfileLoaded;
+
+    /** The profile of this TV, parsed once per process (Build.MODEL does not change). Callers must not change it. */
+    static synchronized JSONObject profile(Context ctx) {
+        if (!deviceProfileLoaded) {
+            deviceProfile = profile(Build.MODEL, name -> ctx.getAssets().open("profiles/" + name));
+            deviceProfileLoaded = true;
+        }
+        return deviceProfile;
+    }
+
+    /** input_sources from the JSON when it has the key, else the fallback. */
+    static String[] inputSources(JSONObject json, String[] fallback) {
+        if (json == null) return fallback;
+        return stringList(json, "input_sources", Arrays.asList(fallback)).toArray(new String[0]);
+    }
+
+    /** The remote entries the TV ships before the viewer changes any: the profile's, else config.xml's. */
+    static List<String> shippedAppKeys(JSONObject profile, List<String> configXmlAppKeys) {
+        return profile == null ? configXmlAppKeys : stringList(profile, "app_keys", configXmlAppKeys);
+    }
+
     /** The folder the theme tools push into; null when external storage is unavailable. */
     static File dir(Context ctx) {
         return ctx.getExternalFilesDir(null);
@@ -320,6 +378,7 @@ final class Config {
         int[] inputKeycodes = res.getIntArray(R.array.input_key_keycodes);
         boolean handleViewInputs = res.getBoolean(R.bool.handle_view_inputs);
         List<String> appKeys = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.app_keys)));
+        String[] inputSources = res.getStringArray(R.array.input_sources);
         int appButtonScancode = res.getInteger(R.integer.app_button_scancode);
         String stockHomeRedirect = res.getString(R.string.stock_home_redirect).trim();
         int idleClockMinutes = res.getInteger(R.integer.home_idle_clock_minutes);
@@ -334,10 +393,11 @@ final class Config {
         File dir = dir(ctx);
         File file = dir != null ? new File(dir, FILE_NAME) : null;
         boolean mounted = Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
-        JSONObject theme = readOverlay(ctx, file, mounted);
+        // config.xml, then this TV's device profile, then the pushed theme, then the TV's own choice.
+        JSONObject theme = overlay(profile(ctx), readOverlay(ctx, file, mounted));
         JSONObject user = UserSettings.read(ctx);
         JSONObject json = overlay(theme, user.optJSONObject(UserSettings.CONFIG));
-        // The defaults come from config.xml and the theme alone; the TV's own choice is laid over them below.
+        // The defaults come from config.xml, the profile and the theme; the TV's own choice is laid over them below.
         if (theme != null) homeRows = stringList(theme, "home_rows", homeRows);
         if (json != null) {
             dock = stringList(json, "dock_apps", dock);
@@ -383,6 +443,7 @@ final class Config {
             inputKeycodes = intArray(json, "input_key_keycodes", inputKeycodes);
             handleViewInputs = bool(json, "handle_view_inputs", handleViewInputs);
             appKeys = stringList(json, "app_keys", appKeys);
+            inputSources = inputSources(json, inputSources);
             appButtonScancode = integer(json, "app_button_scancode", appButtonScancode, 1, 1000);
             stockHomeRedirect = string(json, "stock_home_redirect", stockHomeRedirect);
             idleClockMinutes = integer(json, "home_idle_clock_minutes", idleClockMinutes, 0, 1440);
@@ -445,7 +506,7 @@ final class Config {
                 wallpaperTrueColor, vpn, homeSettings, showStats, library, librarySelection, libraryOkOpens, background,
                 Math.max(0, Math.min(100, skyIntensity)), settingsKeycodes, settingsKeyPanel, wallpaperEnabled,
                 wallpaper, wallpapers, rotationMinutes, wallpaperDim, wallpaperOrder, festival, inputKeycodes, appKeys,
-                appButtonScancode, stockHomeRedirect,
+                inputSources, appButtonScancode, stockHomeRedirect,
                 json == null ? Collections.emptyList() : raceCalendar(json), Math.max(0, idleClockMinutes), keyFilter,
                 wallpaperCaptions, handleViewInputs, tileMenu, wallpaperMoods, gamepadPassthrough, consumeVolumeKeys, powerOnHome,
                 clockWallpaper, Math.max(0, Math.min(90, clockWallpaperDim)), clockGlow, onlineArtwork, senderlogo,
@@ -592,16 +653,20 @@ final class Config {
             return null;
         }
         try (InputStream in = new FileInputStream(file)) {
-            byte[] buf = new byte[(int) file.length()];
-            int n = 0, r;
-            while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
-            String text = new String(buf, 0, n, StandardCharsets.UTF_8);
-            if (text.startsWith("\uFEFF")) text = text.substring(1);   // Windows editors add a BOM
-            return new JSONObject(text);
+            return parse(in);
         } catch (Exception e) {
             Log.w(TAG, "ignoring " + file + ": " + e.getMessage());
             return null;
         }
+    }
+
+    private static JSONObject parse(InputStream in) throws IOException, JSONException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        for (int n; (n = in.read(buf)) > 0; ) bytes.write(buf, 0, n);
+        String text = new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+        if (text.startsWith("\uFEFF")) text = text.substring(1);   // Windows editors add a BOM
+        return new JSONObject(text);
     }
 
     /** wallpaper_moods as JSON text (config.xml); empty or unreadable is no groups. */

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Launcher configuration. Edit this file, then run launcher/build-and-install.sh.
+  Launcher configuration: the neutral defaults every TV starts from. What belongs to one TV model lives in its device
+  profile (assets/profiles/<model>.json, chosen by Build.MODEL, same keys as a theme's config.json). The order, lowest
+  first: this file, what the app detects itself, the device profile, a pushed theme, the viewer's choice on the TV.
+  Edit this file, then run launcher/build-and-install.sh.
   Or leave it and push a theme instead: tools/theme.sh themes/<name> puts a config.json (same keys, see
   themes/README.md) and an optional wallpaper on the TV, and the launcher overlays it at start.
   Package names: on the TV run `pm list packages` (tools/tv.py 'pm list packages').
@@ -25,21 +28,13 @@
         <item>com.disney.disneyplus</item>
     </string-array>
 
-    <!-- Apps never shown as tiles (e.g. the Live TV app, which the Inputs menu already covers). -->
+    <!-- Apps never shown as tiles (e.g. the Live TV app, which the Inputs menu already covers; device profiles name theirs). -->
     <string-array name="hidden_apps">
-        <item>com.mediatek.wwtv.tvcenter</item>
         <item>com.mitv.gallery</item>
-        <item>org.droidtv.playtv</item>
-        <item>org.droidtv.demome</item>
-        <item>org.droidtv.eum</item>
-        <item>org.droidtv.aurora</item>
-        <item>org.droidtv.multiview</item>
-        <item>com.omni.ssutv.eu</item>
-        <item>org.droidtv.sunrise</item>
     </string-array>
 
-    <!-- The TV's Live TV / tuner app, offered at the end of the Inputs menu. Leave empty to omit. -->
-    <string name="live_tv_package" translatable="false">org.droidtv.playtv</string>
+    <!-- The TV's Live TV / tuner app, offered at the end of the Inputs menu (a device profile names it). Leave empty to omit. -->
+    <string name="live_tv_package" translatable="false"></string>
 
     <!-- Open the Live TV app above the first time Home comes up after the TV is switched on, for sets that are
          mostly used for broadcast TV. Once per boot: Home after that stays Home. Can also be set with
@@ -146,7 +141,8 @@
          number as the int extra "input"; "HW<n>=-" leaves a port the board reports but the set does not have
          out of the menu. Xiaomi/Redmi China firmware (MiTV-MFTP0) needs input_action
          com.xiaomi.mitv.tvplayer.EXTSRC_PLAY and MStar numbers: HW5=23, HW6=24, HW7=25, HW8=-, HW2=2,
-         HW3=-, HW4=- (Redmi MiTV MFTP0). Leave empty to omit. -->
+         HW3=-, HW4=- (Redmi MiTV MFTP0). Also "input_sources": [...] in a device profile or a theme's config.json.
+         Leave empty to omit. -->
     <string-array name="input_sources" translatable="false">
     </string-array>
 
@@ -214,15 +210,10 @@
              (Settings > Remote buttons changes both, Reset brings them back). -->
         <item>hold:scan:801:lastapps</item>
         <item>double:scan:801:prevapp</item>
-        <!-- Philips TA5 remote: the Netflix, YouTube and Prime Video buttons (scancodes 772, 776, 774),
-             listed so Settings can change what they do; the default is the named app. -->
-        <item>scan:772:com.netflix.ninja</item>
-        <item>scan:776:com.google.android.youtube.tv</item>
-        <item>scan:774:com.amazon.amazonvideo.livingroom</item>
     </string-array>
 
-    <!-- The scancode this remote's App button sends. The entries above and Settings speak of the Philips TA5's 801, so a
-         remote with another code (PEAQ: 580, KEY_APPSELECT) names it here, in a theme's config.json
+    <!-- The scancode this remote's App button sends. app_keys entries and Settings speak of 801 (the Philips TA5's), so a
+         remote with another code (PEAQ: 580, KEY_APPSELECT) names it here, in its device profile or a theme's config.json
          ("app_button_scancode": 580), and tap, hold and double press work as on the TA5. Find it with
          `tools/tv.py 'getevent -lt'` while pressing the button: the EV_KEY code, in decimal. -->
     <integer name="app_button_scancode">801</integer>

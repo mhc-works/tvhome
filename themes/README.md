@@ -25,8 +25,8 @@ pushes it; it is only here so you can see a theme before you try it.
 
 ## Keys
 
-Every key is optional; a missing key keeps the value from `config.xml`, an unknown or wrongly typed key
-is ignored, and a file that doesn't parse is ignored as a whole, so a theme can never break Home.
+Every key is optional; a missing key keeps the value from the TV's device profile (`launcher/app/src/main/assets/profiles/<model>.json`, same keys, chosen by the TV's model name) and then from `config.xml`; an unknown or wrongly typed key
+is ignored, and a file that doesn't parse is ignored as a whole, so a theme can never break Home. A list in a theme (`hidden_apps`, `app_keys`) replaces the profile's list, it does not add to it.
 
 Each key has (or is waiting for) a screenshot of it on a real TV in [`docs/switches.md`](../docs/switches.md).
 A new key needs one there in the same pull request.
@@ -49,7 +49,7 @@ A new key needs one there in the same pull request.
 | `app_banners` | list of `"package=banner_name"` | A tile's artwork from a `banner_*` drawable bundled with the launcher (`banner_tv`: magenta with the Live TV glyph) |
 | `input_action` | string | Action sent with an HDMI/AV row's channel URI when nothing handles the standard `VIEW` (XGIMI: `com.xgimi.action.hdmiPlayer`). Only a handler-less set gets here; any app that claims the channel MIME type takes the row instead, so check with `query-activities` ([#805](https://github.com/Gathin23/cleanyourtv/issues/805)) |
 | `input_uri_scheme` | string | Scheme an HDMI/AV row's passthrough URI is sent with instead of `content://`, with no MIME type (YaOS: `live-tv`, which its source player answers) |
-| `input_sources` | list, `config.xml` only | Vendor source numbers for the Inputs menu, `HW<n>=<number>` by the input id's last part; a mapped input opens by sending `input_action` with the number as the int extra `input`, and `HW<n>=-` leaves a port the set doesn't have out of the menu. Xiaomi/Redmi China firmware: redmi-mitv-mftp0. Not read from a theme |
+| `input_sources` | list | Vendor source numbers for the Inputs menu, `HW<n>=<number>` by the input id's last part; a mapped input opens by sending `input_action` with the number as the int extra `input`, and `HW<n>=-` leaves a port the set doesn't have out of the menu. Xiaomi/Redmi China firmware: redmi-mitv-mftp0 |
 | `columns` | 1 to 8 | Tiles per row; tiles shrink to fit from 5 up |
 | `show_network_pill` | bool | The Wi-Fi/Ethernet pill in the top bar (`true` by default); `false` hides it |
 | `wallpaper_true_color` | bool | Decode wallpapers in 32-bit colour (8 MB at 1080p) instead of RGB_565 (4 MB), which bands dark gradients such as a night sky; for TVs with 2 GB or more (`false` by default) |
