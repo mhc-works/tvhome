@@ -66,7 +66,7 @@ final class RecentTv {
             channels = new HashSet<>();
             List<TvChannels.Channel> listed = TvChannels.list(ctx);
             for (TvChannels.Channel c : listed) channels.add(String.valueOf(c.id));
-            String wanted = Config.load(ctx).liveTvChannelList;
+            String wanted = Config.load(ctx).get(ConfigKeys.LIVE_TV_CHANNEL_LIST);
             if (!wanted.isEmpty()) {
                 List<Entry> homed = rehome(entries, channels,
                         id -> TvChannels.sameStation(ctx, id, wanted, listed));

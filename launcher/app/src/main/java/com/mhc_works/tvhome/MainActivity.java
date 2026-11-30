@@ -384,44 +384,44 @@ public class MainActivity extends Activity implements CardRow.Listener {
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
         cfg = Config.load(this);
         settingsRevision = settingsRevision();
-        applyViewInputsHandler(cfg.handleViewInputs);
-        settingsKeycodes = cfg.settingsKeycodes;
-        settingsScancodes = getResources().getIntArray(R.array.settings_key_scancodes);
-        settingsKeyPanel = cfg.settingsKeyPanel;
-        columns = cfg.columns;
-        animations = cfg.animations;
-        reducedMotion = cfg.reducedMotion;
+        applyViewInputsHandler(cfg.get(ConfigKeys.HANDLE_VIEW_INPUTS));
+        settingsKeycodes = cfg.get(ConfigKeys.SETTINGS_KEY_KEYCODES);
+        settingsScancodes = cfg.get(ConfigKeys.SETTINGS_KEY_SCANCODES);
+        settingsKeyPanel = cfg.get(ConfigKeys.SETTINGS_KEY_PANEL);
+        columns = cfg.get(ConfigKeys.COLUMNS);
+        animations = cfg.get(ConfigKeys.ANIMATIONS);
+        reducedMotion = cfg.get(ConfigKeys.REDUCED_MOTION);
         festival = cfg.festival;
         festive = festival.active(LocalDate.now());
-        liveTvPkg = cfg.liveTvPackage;
-        idleClockMs = cfg.homeIdleClockMinutes * MINUTE_MS;
-        bootToLiveTv = cfg.bootToLiveTv;
-        liveTvAction = cfg.liveTvAction;
-        liveTvInputId = cfg.liveTvInputId;
-        appLibraryEnabled = cfg.appLibrary;
-        tileMenuEnabled = cfg.tileMenu;
-        inputAction = cfg.inputAction;
-        inputUriScheme = cfg.inputUriScheme;
-        sourcePanelService = cfg.sourcePanelService;
-        sourcePanelAction = cfg.sourcePanelAction;
-        sourcePanelExtra = cfg.sourcePanelExtra;
-        coocaaSources = cfg.coocaaSources;
+        liveTvPkg = cfg.get(ConfigKeys.LIVE_TV_PACKAGE);
+        idleClockMs = cfg.get(ConfigKeys.HOME_IDLE_CLOCK_MINUTES) * MINUTE_MS;
+        bootToLiveTv = cfg.get(ConfigKeys.BOOT_TO_LIVE_TV);
+        liveTvAction = cfg.get(ConfigKeys.LIVE_TV_ACTION);
+        liveTvInputId = cfg.get(ConfigKeys.LIVE_TV_INPUT_ID);
+        appLibraryEnabled = cfg.get(ConfigKeys.APP_LIBRARY);
+        tileMenuEnabled = cfg.get(ConfigKeys.TILE_MENU);
+        inputAction = cfg.get(ConfigKeys.INPUT_ACTION);
+        inputUriScheme = cfg.get(ConfigKeys.INPUT_URI_SCHEME);
+        sourcePanelService = cfg.get(ConfigKeys.SOURCE_PANEL_SERVICE);
+        sourcePanelAction = cfg.get(ConfigKeys.SOURCE_PANEL_ACTION);
+        sourcePanelExtra = cfg.get(ConfigKeys.SOURCE_PANEL_EXTRA);
+        coocaaSources = cfg.get(ConfigKeys.COOCAA_SOURCES);
 
         root = findViewById(R.id.root);
-        root.setBackgroundColor(cfg.backgroundColor);
+        root.setBackgroundColor(cfg.get(ConfigKeys.BACKGROUND_COLOR));
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         sky = findViewById(R.id.sky);
-        sky.setIntensity(cfg.skyIntensity);
+        sky.setIntensity(cfg.get(ConfigKeys.SKY_INTENSITY));
         btnWifi = findViewById(R.id.btnWifi);
         shamsiDate = findViewById(R.id.shamsiDate);
         clockBlock = findViewById(R.id.clockBlock);
         stats = findViewById(R.id.stats);
-        showStats = cfg.showStats;
-        shamsi = cfg.shamsiDate;
+        showStats = cfg.get(ConfigKeys.SHOW_STATS);
+        shamsi = cfg.get(ConfigKeys.SHAMSI_DATE);
         if (shamsi) shamsiDate.setVisibility(View.VISIBLE);
-        vpnApp = cfg.vpnApp;
-        moduleCards = cfg.moduleCards;
-        hiddenApps = new HashSet<>(cfg.hiddenApps);
+        vpnApp = cfg.get(ConfigKeys.VPN_APP);
+        moduleCards = cfg.get(ConfigKeys.MODULE_CARDS);
+        hiddenApps = new HashSet<>(cfg.hiddenPackages);
         hidden = HiddenItems.keys(this);
         images = new ImageCache(this);
         tvLogos = new TvLogos(this, cfg, station -> {
@@ -664,7 +664,7 @@ public class MainActivity extends Activity implements CardRow.Listener {
             });
         }
         btnInputs.setOnClickListener(v -> showInputs());
-        if (!cfg.showNetworkPill) btnWifi.setVisibility(View.GONE);
+        if (!cfg.get(ConfigKeys.SHOW_NETWORK_PILL)) btnWifi.setVisibility(View.GONE);
         btnWifi.setOnClickListener(v -> openNetworkPill());
         btnWifi.setOnLongClickListener(v -> {
             open(systemIntent(Settings.ACTION_WIFI_SETTINGS));
@@ -960,7 +960,7 @@ public class MainActivity extends Activity implements CardRow.Listener {
             List<String> everyApp = new ArrayList<>();
             for (AppAdapter.Entry e : entries) everyApp.add(e.pkg);
             // Until usage access has data (or is granted), the configured favourites lead.
-            List<String> used = data.recent.isEmpty() ? config.dockApps : data.recent;
+            List<String> used = data.recent.isEmpty() ? config.get(ConfigKeys.DOCK_APPS) : data.recent;
             for (String pkg : PopularApps.strip(used, everyApp, PopularApps.excluded(app))) {
                 AppAdapter.Entry e = entryFor(app, pkg, byPkg);
                 if (e != null) recent.add(e);
@@ -1142,7 +1142,7 @@ public class MainActivity extends Activity implements CardRow.Listener {
         List<String> rowsShown = new ArrayList<>();
         for (String row : HomeRows.ALL) if (cfg.rowShown(row)) rowsShown.add(row);
         Set<Zugriffshinweis.Access> needed = Zugriffshinweis.needed(rowsShown, tabTv.getVisibility() != View.GONE,
-                LiveTvBanner.ids(cfg.liveTvBanner, cfg.liveTvPackage) != null);
+                LiveTvBanner.ids(cfg.get(ConfigKeys.LIVE_TV_BANNER), cfg.get(ConfigKeys.LIVE_TV_PACKAGE)) != null);
         // Same rule as the saved dismissals: a hint shown in this process comes back once its access was granted.
         hintsShown.removeAll(granted);
         dismissed.addAll(hintsShown);
@@ -2037,8 +2037,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
         for (int scan : settingsScancodes) match |= event.getScanCode() == scan;
         if (!match) return false;
         // A choice made for the Settings button (app_keys) wins; Back, Home and Recents only work through the helper.
-        int scan = RemoteKeys.scanOf(event.getScanCode(), cfg.appButtonScancode);
-        String chosen = RemoteKeys.chosen(cfg.appKeys, scan, event.getKeyCode());
+        int scan = RemoteKeys.scanOf(event.getScanCode(), cfg.get(ConfigKeys.APP_BUTTON_SCANCODE));
+        String chosen = RemoteKeys.chosen(cfg.get(ConfigKeys.APP_KEYS), scan, event.getKeyCode());
         if (chosen != null) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) RemoteKeys.launch(this, chosen);
             return true;
@@ -2053,7 +2053,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
     private void showAppLibrary() {
         if (appLibrary != null) appLibrary.close();
         if (openPopup != null) openPopup.dismiss();
-        appLibrary = new AppLibraryDialog(this, animations, reducedMotion, cfg.appLibrarySelection, cfg.libraryOkOpens, this::inAppsTab, () -> reload(true), () -> {
+        appLibrary = new AppLibraryDialog(this, animations, reducedMotion, cfg.get(ConfigKeys.APP_LIBRARY_SELECTION),
+                cfg.get(ConfigKeys.LIBRARY_OK_OPENS), this::inAppsTab, () -> reload(true), () -> {
             appLibrary = null;
             openPopup = null;
             btnSettings.requestFocus();
@@ -2580,7 +2581,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
                 // Inputs hidden in the TV's Settings > Inputs stay out of the menu too.
                 if (!info.isPassthroughInput() || info.isHidden(this)) continue;
                 // input_sources can leave out ports the board reports but the set does not have ("HW8=-").
-                if (Integer.valueOf(-1).equals(TvInputs.mappedSource(cfg.inputSources, info.getId()))) continue;
+                Integer source = TvInputs.mappedSource(cfg.get(ConfigKeys.INPUT_SOURCES), info.getId());
+                if (Integer.valueOf(-1).equals(source)) continue;
                 // A CEC device's row is added with its port, below.
                 if (info.getParentId() != null && inputIds.contains(info.getParentId())) continue;
                 CharSequence l = info.loadLabel(this);
@@ -2787,7 +2789,9 @@ public class MainActivity extends Activity implements CardRow.Listener {
         PopupWindow popup = flatPopup(panel, (int) (200 * density));
         addSettingsMenuRow(rows, popup, getString(R.string.launcher_settings), () -> SettingsActivity.open(this));
         if (moduleCards) addSettingsMenuRow(rows, popup, getString(R.string.module_cards), this::showModuleCards);
-        if (cfg.appLibrary) addSettingsMenuRow(rows, popup, getString(R.string.app_library), this::showAppLibrary);
+        if (cfg.get(ConfigKeys.APP_LIBRARY)) {
+            addSettingsMenuRow(rows, popup, getString(R.string.app_library), this::showAppLibrary);
+        }
         sidePanel(popup, panel, getString(R.string.settings));
         rows.getChildAt(0).requestFocus();
     }

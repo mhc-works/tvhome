@@ -85,7 +85,7 @@ public class AppChoicesTest {
         assertEquals(2, AppChoices.hiddenTitles(items, row).size());
         assertEquals(1, AppChoices.hiddenTitles(items, WATCH).size());
         assertEquals(Arrays.asList("recommendations_hidden_apps", "recommendedapp:x"),
-                Arrays.asList(row.presetKey(), AppChoices.presets(row, Arrays.asList("x"),
+                Arrays.asList(row.presets.name, AppChoices.presets(row, Arrays.asList("x"),
                         Collections.<String>emptyList()).get(0)));
     }
 
@@ -96,6 +96,6 @@ public class AppChoicesTest {
         // Checked again on the TV after the preset: the preset does not hide it a second time.
         assertEquals(Collections.singletonList("watchapp:b"),
                 AppChoices.presets(WATCH, preset, Collections.singletonList("watchapp:a")));
-        assertEquals("continue_watching_hidden_apps", WATCH.presetKey());
+        assertEquals("continue_watching_hidden_apps", WATCH.presets.name);
     }
 }

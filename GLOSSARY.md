@@ -59,8 +59,16 @@ _Avoid_: Quelle, Source
 ## Devices
 
 **Geräteprofil** (Device profile):
-The settings one TV model needs that the home screen cannot find out by itself, such as its Live TV app or the buttons of its remote. It is a `config.json` with the keys a theme uses, shipped in the app (`assets/profiles/`) and picked by the TV's model name. The order, lowest first: `config.xml`, what the app detects itself, the Geräteprofil, a pushed theme, the viewer's own choices on the TV. (`tvs/<name>/config.json` on the computer is a theme-style file the tools push, not this.)
+The settings one TV model needs that the home screen cannot find out by itself, such as its Live TV app or the buttons of its remote. It is a `config.json` with the keys a theme uses, shipped in the app (`assets/profiles/`) and picked by the TV's model name. It is the second of the four Schichten: `config.xml`, the Geräteprofil, a pushed theme, the viewer's own choices on the TV. What the app detects itself (such as a Live TV app when none is set) is no Schicht: the feature falls back to it only when the Schichten leave a value empty. (`tvs/<name>/config.json` on the computer is a theme-style file the tools push, not this.)
 _Avoid_: Gerätekonfiguration, Vorlage, per-TV build
+
+**Schicht** (Layer):
+One of the four places a setting comes from, lowest first: `config.xml`, the Geräteprofil, a pushed theme, the viewer's own choices in the Launcher-Einstellungen. A higher Schicht wins; a Schicht without the key, or with a value that does not fit, lets the one below stand. In the code: `ConfigKeys.resolve`.
+_Avoid_: Ebene, overlay
+
+**Schlüssel** (Key):
+One setting a Schicht can set, such as `columns` or `ratings`, with its type and bounds, the Schichten it is allowed in, and whether it is backed up and whether it sends online (Decline in the Online-Zustimmung turns those off). Every Schlüssel is one entry in `ConfigKeys`; read with `cfg.get(ConfigKeys.COLUMNS)`. Internet API keys and internal state are no Schlüssel.
+_Avoid_: Option, Einstellungsname, setting string
 
 ## Setup
 

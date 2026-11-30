@@ -19,26 +19,24 @@ import java.util.Set;
 final class AppChoices {
     /** A row whose Apps can be chosen; {@link #id} is its home_rows id. */
     enum Row {
-        WATCH(HomeRows.CONTINUE_WATCHING, HiddenItems.WATCH_APP),
-        RECOMMENDED(HomeRows.RECOMMENDATIONS, HiddenItems.RECOMMENDED_APP);
+        WATCH(HomeRows.CONTINUE_WATCHING, HiddenItems.WATCH_APP, ConfigKeys.CONTINUE_WATCHING_HIDDEN_APPS),
+        RECOMMENDED(HomeRows.RECOMMENDATIONS, HiddenItems.RECOMMENDED_APP, ConfigKeys.RECOMMENDATIONS_HIDDEN_APPS);
 
         final String id;
         /** Prefix of the key that hides all of one App's titles in this row. */
         final String appPrefix;
+        /** The theme's or Geräteprofil's packages that start unchecked. */
+        final ConfigKey<List<String>> presets;
 
-        Row(String id, String appPrefix) {
+        Row(String id, String appPrefix, ConfigKey<List<String>> presets) {
             this.id = id;
             this.appPrefix = appPrefix;
-        }
-
-        /** The theme's config.json key: packages that start unchecked. */
-        String presetKey() {
-            return id + "_hidden_apps";
+            this.presets = presets;
         }
     }
 
     /** Ausgeblendet keys a theme preset has already set, so a change on the TV is never undone by it. */
-    static final String PRESETS_APPLIED = "app_presets_applied";
+    static final String PRESETS_APPLIED = ConfigKeys.APP_PRESETS_APPLIED.name;
 
     private AppChoices() { }
 
@@ -107,11 +105,13 @@ final class AppChoices {
 
     /** Hides what the theme presets and has not been preset before; saves only when there is something new. */
     static void applyPresets(Context ctx) {
-        JSONObject theme = Config.theme(ctx);
-        if (theme == null) return;
-        List<String> applied = strings(UserSettings.config(ctx).optJSONArray(PRESETS_APPLIED));
+        JSONObject profile = Config.profile(ctx), theme = Config.theme(ctx);
+        if (profile == null && theme == null) return;
+        List<String> applied = Config.read(ctx, ConfigKeys.APP_PRESETS_APPLIED);
         List<String> add = new ArrayList<>();
-        for (Row row : Row.values()) add.addAll(presets(row, strings(theme.optJSONArray(row.presetKey())), applied));
+        for (Row row : Row.values()) {
+            add.addAll(presets(row, ConfigKeys.resolve(row.presets, null, profile, theme, null), applied));
+        }
         if (add.isEmpty()) return;
         UserSettings.edit(ctx, root -> {
             List<HiddenItems.Item> items = HiddenItems.decode(root.optJSONArray(UserSettings.HIDDEN));
@@ -123,7 +123,7 @@ final class AppChoices {
                 done.add(key);
             }
             root.put(UserSettings.HIDDEN, HiddenItems.encode(items));
-            config.put(PRESETS_APPLIED, UserSettings.json(done));
+            UserSettings.put(config, ConfigKeys.APP_PRESETS_APPLIED, done);
         });
     }
 

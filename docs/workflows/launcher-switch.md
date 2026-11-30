@@ -6,8 +6,11 @@ The core takes a switch only if it changes nothing until a theme or `config.xml`
 
 1. Add the key to `launcher/app/src/main/res/values/config.xml` with a comment that says what it does and
    that a theme can set it, defaulting to off (`false`, `0` or the current behaviour).
-2. Read it in `launcher/app/src/main/java/com/mhc_works/tvhome/Config.java`, from the resource and from the
-   theme JSON, the way existing keys such as `show_stats` are read.
+2. Add its entry to `launcher/app/src/main/java/com/mhc_works/tvhome/ConfigKeys.java` the way `show_stats` is
+   added (its `config.xml` resource, default, bounds, the Schichten it is allowed in, and `BACKED_UP` or
+   `SENDS_ONLINE` where they fit), and read it with `cfg.get(ConfigKeys.SHOW_STATS)`; `ConfigKeysFilesTest`
+   fails until the entry, `config.xml` and the Keys table agree. A feature that sends online is `SENDS_ONLINE`,
+   so Decline in the Online-Zustimmung turns it off.
 3. Add a row to the Keys table in `themes/README.md`, and the key's screenshot row in `docs/switches.md`
    (`docs/switches/<key>.jpg`, from a real TV with the key on: 16:9, under 300 KB, personal things blurred);
    `tests/test_switches.py` refuses a Keys row without one, so the two go in the same pull request.

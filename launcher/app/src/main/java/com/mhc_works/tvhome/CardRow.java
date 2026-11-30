@@ -110,8 +110,8 @@ final class CardRow {
         Adapter(int row, Listener listener, Config cfg) {
             this.row = row;
             this.listener = listener;
-            this.animations = cfg.animations;
-            this.reducedMotion = cfg.reducedMotion;
+            this.animations = cfg.get(ConfigKeys.ANIMATIONS);
+            this.reducedMotion = cfg.get(ConfigKeys.REDUCED_MOTION);
             setHasStableIds(true);
         }
 

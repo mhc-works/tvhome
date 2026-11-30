@@ -1,6 +1,7 @@
 package com.mhc_works.tvhome;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -72,6 +73,38 @@ final class UserSettings {
             if (value == null) config.remove(key);
             else config.put(key, json(value));
         });
+    }
+
+    /**
+     * Sets one setting through its key, type-checked and clamped to its bounds, where the key keeps the viewer's
+     * value (this file, or {@link Config#SETTINGS_NAME} for {@link ConfigKey#PREFS}); null removes it.
+     */
+    static <T> boolean put(Context ctx, ConfigKey<T> key, T value) {
+        Object json = value == null ? null : stored(key, value);
+        if (!key.inPrefs()) return put(ctx, key.name, json);
+        SharedPreferences.Editor prefs =
+                ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE).edit();
+        if (json == null) prefs.remove(key.name);
+        else if (json instanceof Boolean) prefs.putBoolean(key.name, (Boolean) json);
+        else if (json instanceof Integer) prefs.putInt(key.name, (Integer) json);
+        else prefs.putString(key.name, (String) json);
+        prefs.apply();
+        return true;
+    }
+
+    /** Inside an {@link #edit}: sets one setting in the "config" object, type-checked and clamped; null removes it. */
+    static <T> void put(JSONObject config, ConfigKey<T> key, T value) throws JSONException {
+        if (value == null) config.remove(key.name);
+        else config.put(key.name, stored(key, value));
+    }
+
+    /** The JSON a key's value is kept as, clamped to the key's bounds; a value of another shape is refused. */
+    static Object stored(ConfigKey<?> key, Object value) {
+        Object json = json(value);
+        // The key's parser clamps a number to its bounds, as on a read.
+        if (key.shape == ConfigKey.Shape.INT && json instanceof Integer) json = key.parse(json);
+        if (!ConfigKeys.fits(key, json)) throw new IllegalArgumentException(key.name + " cannot hold " + value);
+        return json;
     }
 
     static boolean remove(Context ctx, String... keys) {

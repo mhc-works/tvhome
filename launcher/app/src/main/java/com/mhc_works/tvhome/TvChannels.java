@@ -79,7 +79,7 @@ final class TvChannels {
     static List<Channel> list(Context ctx) {
         if (WatchNext.missingPermission(ctx)) return Collections.emptyList();
         Collection<String> tuners = TvInputs.tunerIds(ctx);
-        String wanted = Config.load(ctx).liveTvChannelList;
+        String wanted = Config.load(ctx).get(ConfigKeys.LIVE_TV_CHANNEL_LIST);
         List<Channel> channels = new ArrayList<>();
         try (Cursor c = ctx.getContentResolver().query(TvContract.Channels.CONTENT_URI, CHANNEL_COLUMNS,
                 null, null, null)) {
@@ -230,9 +230,9 @@ final class TvChannels {
         Config cfg = Config.load(ctx);
         // A tile drawn from the saved snapshot can still name a row of another list.
         // shortcut: one single-row query on the main thread per open; move it off if a trace ever shows it.
-        if (!cfg.liveTvChannelList.isEmpty()) {
+        if (!cfg.get(ConfigKeys.LIVE_TV_CHANNEL_LIST).isEmpty()) {
             Row row = row(ctx, String.valueOf(channel.id));
-            if (row == null || !inList(row.list, cfg.liveTvChannelList)) return false;
+            if (row == null || !inList(row.list, cfg.get(ConfigKeys.LIVE_TV_CHANNEL_LIST))) return false;
         }
         boolean started = TvInputs.start(ctx, launchIntents(cfg, channel));
         if (started) RecentTv.record(ctx, RecentTv.CHANNEL, String.valueOf(channel.id));
@@ -243,7 +243,8 @@ final class TvChannels {
     static List<Intent> launchIntents(Config cfg, Channel channel) {
         Uri uri = TvContract.buildChannelUri(channel.id);
         List<Intent> out = new ArrayList<>();
-        if (!cfg.liveTvPackage.isEmpty()) out.add(TvInputs.view(uri).setPackage(cfg.liveTvPackage));
+        String liveTv = cfg.get(ConfigKeys.LIVE_TV_PACKAGE);
+        if (!liveTv.isEmpty()) out.add(TvInputs.view(uri).setPackage(liveTv));
         out.add(TvInputs.view(uri));
         return out;
     }

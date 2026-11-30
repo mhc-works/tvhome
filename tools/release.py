@@ -41,7 +41,7 @@ DEVICE_PATH_PATTERNS = [re.compile(pattern) for pattern in (
     re.escape(LAUNCHER_JAVA) + r"\w*Key\w*\.java",  # key handling and key services (InternetKeys, VolumeKeys, RemoteKeys too)
     re.escape(LAUNCHER_JAVA) + r"(GamepadPassthrough|InputsRequestActivity)\.java",  # key filtering, the Input button
     re.escape(LAUNCHER_RES) + r"xml/\w*_key_service\.xml",  # accessibility service declarations
-    re.escape(LAUNCHER_JAVA) + r"Config\.java",  # device profile
+    re.escape(LAUNCHER_JAVA) + r"Config(Keys)?\.java",  # device profile and the settings table
     re.escape(LAUNCHER_RES) + r"values/config\.xml",
     re.escape(LAUNCHER_JAVA) + r"(TvChannels|TvInputs|LiveTvBanner|InputNames|CoocaaSources|WatchNext)\.java",  # Live TV, channels, vendor sources
     re.escape(LAUNCHER_JAVA) + r"(Grants|BootReceiver)\.java",  # what the TV has granted, the Home choice after an update

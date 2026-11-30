@@ -17,9 +17,6 @@ import org.json.JSONObject;
 final class OnlineConsent {
     /** Absent until answered; then true for "Agree", false for "Decline". */
     private static final String AGREED = "consent_online";
-    /** The switches that send, as Launcher settings writes them in {@link UserSettings}. */
-    private static final String[] SWITCHES = {"senderlogo", "online_artwork", Scores.SWITCH};
-
     private OnlineConsent() { }
 
     /** Whether a request may leave the TV: the viewer agreed and the feature's own switch is on. */
@@ -37,7 +34,7 @@ final class OnlineConsent {
      * a later "Agree" unlocks only the switch the viewer turned on since, not a default that stayed on.
      */
     static void declined(JSONObject config) throws JSONException {
-        for (String key : SWITCHES) config.put(key, false);
+        for (ConfigKey<?> key : ConfigKeys.all()) if (key.sendsOnline()) config.put(key.name, false);
     }
 
     /** The viewer said "Agree". Blocking on the first read of Home's state. */

@@ -5,8 +5,8 @@ The place the sun is computed for lives in two string resources in `config.xml` 
 the repo mentioned them outside that file's own comment, so a theme author reading the page had no way to
 know the glow peaks at a fixed 19:00 rather than at their own sunset. These tests pin the section that
 says so to the code and the resource it describes: the two times against `Sky.java`'s reference constants,
-the two resources against `config.xml`, and "a theme cannot set this" against `Config.java` never reading
-the key and the Keys table never listing it. The page is reachable now too: `themes/README.md`'s backdrop
+the two resources against `config.xml`, and "a theme cannot set this" against the Keys table never listing
+it (the settings table's JUnit test, ConfigKeysFilesTest, checks that no key names it). The page is reachable now too: `themes/README.md`'s backdrop
 section, where `sky_intensity` is explained, links it.
 """
 import re
@@ -19,7 +19,6 @@ THEMES_DOC = ROOT / "themes" / "README.md"
 CONFIG_XML = ROOT / "launcher" / "app" / "src" / "main" / "res" / "values" / "config.xml"
 SKY_JAVA = ROOT / "launcher" / "app" / "src" / "main" / "java" / "com" / "mhc_works" / "tvhome" / "Sky.java"
 SKY_VIEW_JAVA = SKY_JAVA.with_name("SkyView.java")
-CONFIG_JAVA = SKY_JAVA.with_name("Config.java")
 
 HEADING = "## Where the sun is"
 
@@ -124,10 +123,6 @@ class SkyPlaceSection(unittest.TestCase):
         table = keys_table(THEMES_DOC.read_text(encoding="utf-8"))
         self.assertNotIn("latitude", table, "latitude is a theme key now: the page has to say so")
         self.assertNotIn("longitude", table, "longitude is a theme key now: the page has to say so")
-        config_java = CONFIG_JAVA.read_text(encoding="utf-8")
-        for name in ("latitude", "longitude"):
-            self.assertNotIn(f'"{name}"', config_java,
-                             f"Config.java reads a {name} key now: a theme can set the place after all")
 
     def test_it_names_the_days_that_fall_back(self):
         for needle in ("polar night", "midnight sun"):

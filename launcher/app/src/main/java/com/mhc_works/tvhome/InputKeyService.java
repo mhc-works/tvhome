@@ -70,24 +70,25 @@ public class InputKeyService extends AccessibilityService {
     /** From config.xml, a theme's config.json (theme.sh rebinds this service after a push) or Settings. */
     private void loadConfig() {
         Config config = Config.load(this);
-        inputKeycodes = config.inputKeycodes;
-        consumeVolumeKeys = config.consumeVolumeKeys;
-        RemoteKeys.reloadDispatch(config.appKeys, config.appButtonScancode);
-        RemoteKeys.applyKeyFilter(this, config.keyFilter);
+        inputKeycodes = config.get(ConfigKeys.INPUT_KEY_KEYCODES);
+        consumeVolumeKeys = config.get(ConfigKeys.CONSUME_VOLUME_KEYS);
+        RemoteKeys.reloadDispatch(config.get(ConfigKeys.APP_KEYS), config.get(ConfigKeys.APP_BUTTON_SCANCODE));
+        RemoteKeys.applyKeyFilter(this, config.get(ConfigKeys.KEY_FILTER));
         // gamepad_passthrough, off by default. Only with key_filter on: off, the service never filters keys.
-        if (config.gamepadPassthrough && config.keyFilter && gamepads == null) {
+        if (config.get(ConfigKeys.GAMEPAD_PASSTHROUGH) && config.get(ConfigKeys.KEY_FILTER) && gamepads == null) {
             gamepads = new GamepadPassthrough(this);
             gamepads.start();
         }
         // live_tv_banner, off by default: content changes of the Live TV app only, and nothing while unset or
         // before the viewer agreed to a consent that named the banner (KeyConsent), whatever the profile says.
-        LiveTvBanner.Ids asked = LiveTvBanner.ids(config.liveTvBanner, config.liveTvPackage);
+        LiveTvBanner.Ids asked = LiveTvBanner.ids(config.get(ConfigKeys.LIVE_TV_BANNER),
+                config.get(ConfigKeys.LIVE_TV_PACKAGE));
         bannerIds = KeyConsent.mayReadBanner(asked != null, KeyConsent.agreedBanner(this)) ? asked : null;
         AccessibilityServiceInfo info = getServiceInfo();
         if (info == null) return;
         if (bannerIds != null) {
             info.eventTypes |= AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
-            info.packageNames = new String[]{config.liveTvPackage};
+            info.packageNames = new String[]{config.get(ConfigKeys.LIVE_TV_PACKAGE)};
             info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             // One event per half second is enough to catch a banner; a channel change sends several.
             info.notificationTimeout = 500;

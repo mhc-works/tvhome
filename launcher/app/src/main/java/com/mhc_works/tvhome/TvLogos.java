@@ -35,7 +35,7 @@ final class TvLogos {
     TvLogos(Context ctx, Config cfg, Consumer<String> changed) {
         this.app = ctx.getApplicationContext();
         this.changed = changed;
-        this.on = cfg.senderlogo;
+        this.on = cfg.get(ConfigKeys.SENDERLOGO);
     }
 
     /** The cached logo's path, or null (also while the cache is being read: the tiles are told if it has one). */

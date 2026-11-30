@@ -24,7 +24,7 @@ class NeedsTvTest(unittest.TestCase):
     def test_device_paths_need_a_tv(self):
         for path in (JAVA + "HomeKeyService.java", JAVA + "InputKeyService.java", JAVA + "KeyDispatch.java",
                      JAVA + "RemoteKeys.java", "launcher/app/src/main/res/xml/home_key_service.xml",
-                     JAVA + "Config.java", "launcher/app/src/main/res/values/config.xml",
+                     JAVA + "Config.java", JAVA + "ConfigKeys.java", "launcher/app/src/main/res/values/config.xml",
                      JAVA + "TvChannels.java", JAVA + "TvInputs.java", JAVA + "LiveTvBanner.java",
                      "launcher/app/src/main/AndroidManifest.xml", JAVA + "GamepadPassthrough.java",
                      JAVA + "InputsRequestActivity.java", JAVA + "Grants.java", JAVA + "BootReceiver.java",

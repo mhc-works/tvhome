@@ -5,7 +5,6 @@ import org.junit.Test;
 
 import java.io.FileInputStream;
 import java.util.Arrays;
-import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -43,27 +42,27 @@ public class DeviceProfileTest {
         assertNull(profileOf(null));
     }
 
-    @Test public void inputSourcesComeFromJsonOrKeepTheFallback() throws Exception {
-        String[] fallback = {"HW1=1"};
-        assertEquals(Arrays.asList("HW5=23", "HW8=-"), Arrays.asList(Config.inputSources(
-                new JSONObject("{\"input_sources\": [\"HW5=23\", \"HW8=-\"]}"), fallback)));
-        assertEquals(Arrays.asList(fallback), Arrays.asList(Config.inputSources(new JSONObject("{}"), fallback)));
-        assertEquals(Arrays.asList(fallback), Arrays.asList(Config.inputSources(null, fallback)));
+    @Test public void inputSourcesComeFromTheProfileOrKeepConfigXmls() throws Exception {
+        JSONObject xml = new JSONObject("{\"input_sources\": [\"HW1=1\"]}");
+        assertEquals(Arrays.asList("HW5=23", "HW8=-"), ConfigKeys.resolve(ConfigKeys.INPUT_SOURCES, xml,
+                new JSONObject("{\"input_sources\": [\"HW5=23\", \"HW8=-\"]}"), null, null));
+        assertEquals(Arrays.asList("HW1=1"), ConfigKeys.resolve(ConfigKeys.INPUT_SOURCES, xml, new JSONObject("{}"),
+                null, null));
+        assertEquals(Arrays.asList("HW1=1"), ConfigKeys.resolve(ConfigKeys.INPUT_SOURCES, xml, null, null, null));
     }
 
     @Test public void theShippedButtonsAreThoseOfTheProfileNotOfConfigXml() throws Exception {
-        List<String> xml = Arrays.asList("scan:1:apps");
+        JSONObject xml = new JSONObject("{\"app_keys\": [\"scan:1:apps\"]}");
         JSONObject ta5 = new JSONObject("{\"app_keys\": [\"scan:772:com.netflix.ninja\"]}");
-        assertEquals(Arrays.asList("scan:772:com.netflix.ninja"), Config.shippedAppKeys(ta5, xml));
-        assertEquals(xml, Config.shippedAppKeys(new JSONObject("{}"), xml));
-        assertEquals(xml, Config.shippedAppKeys(null, xml));
+        assertEquals(Arrays.asList("scan:772:com.netflix.ninja"),
+                ConfigKeys.resolve(ConfigKeys.APP_KEYS, xml, ta5, null, null));
+        assertEquals(Arrays.asList("scan:1:apps"), ConfigKeys.resolve(ConfigKeys.APP_KEYS, xml, null, null, null));
     }
 
     @Test public void theProfileLiesUnderTheThemeAndTheTvsChoice() throws Exception {
         JSONObject profile = new JSONObject("{\"live_tv_package\": \"a\", \"columns\": 5}");
         JSONObject theme = new JSONObject("{\"columns\": 6}");
-        JSONObject merged = Config.overlay(profile, theme);
-        assertEquals("a", merged.getString("live_tv_package"));
-        assertEquals(6, merged.getInt("columns"));
+        assertEquals("a", ConfigKeys.resolve(ConfigKeys.LIVE_TV_PACKAGE, null, profile, theme, null));
+        assertEquals(6, (int) ConfigKeys.resolve(ConfigKeys.COLUMNS, null, profile, theme, null));
     }
 }

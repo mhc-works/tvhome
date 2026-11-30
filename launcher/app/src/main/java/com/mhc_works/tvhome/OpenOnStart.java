@@ -7,8 +7,6 @@ import android.provider.Settings;
 
 /** open_on_start_choice: the app Home opens once after each boot, picked in Launcher settings. */
 final class OpenOnStart {
-    /** The picked package in Config.SETTINGS_NAME; absent or empty means Off. */
-    static final String KEY = "open_on_start";
     /** The boot whose first Home has been handled, shared with boot_to_live_tv. */
     static final String BOOT_PREFS = "boot";
     static final String BOOT_KEY = "live_tv_boot";

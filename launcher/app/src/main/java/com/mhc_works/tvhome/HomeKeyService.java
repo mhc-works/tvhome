@@ -64,7 +64,7 @@ public class HomeKeyService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
-        settingsScancodes = getResources().getIntArray(R.array.settings_key_scancodes);
+        settingsScancodes = Config.read(this, ConfigKeys.SETTINGS_KEY_SCANCODES);
         // The service is directBootAware: Android 11 skips a service that is not while the user is still
         // locked at boot, writes accessibility_enabled=0 and, on TCL G03 firmware, never binds it after the
         // unlock. Config.load reads credential-protected storage, so wait for the unlock before reading it.
@@ -108,25 +108,26 @@ public class HomeKeyService extends AccessibilityService {
     private void loadConfig() {
         // Keycodes and the panel choice can also come from a theme; theme.sh restarts this service.
         Config config = Config.load(this);
-        settingsKeycodes = config.settingsKeycodes;
-        settingsPanel = config.settingsKeyPanel;
-        consumeVolumeKeys = config.consumeVolumeKeys;
-        RemoteKeys.reloadDispatch(config.appKeys, config.appButtonScancode);
-        RemoteKeys.applyKeyFilter(this, config.keyFilter);
+        settingsKeycodes = config.get(ConfigKeys.SETTINGS_KEY_KEYCODES);
+        settingsPanel = config.get(ConfigKeys.SETTINGS_KEY_PANEL);
+        consumeVolumeKeys = config.get(ConfigKeys.CONSUME_VOLUME_KEYS);
+        RemoteKeys.reloadDispatch(config.get(ConfigKeys.APP_KEYS), config.get(ConfigKeys.APP_BUTTON_SCANCODE));
+        RemoteKeys.applyKeyFilter(this, config.get(ConfigKeys.KEY_FILTER));
         stockHome.clear();
-        stockHomePackage = config.stockHomeRedirect;
-        if (!config.stockHomeRedirect.isEmpty()) {
-            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(config.stockHomeRedirect);
+        stockHomePackage = config.get(ConfigKeys.STOCK_HOME_REDIRECT);
+        if (!stockHomePackage.isEmpty()) {
+            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(stockHomePackage);
             for (ResolveInfo ri : getPackageManager().queryIntentActivities(home, PackageManager.MATCH_DISABLED_COMPONENTS)) {
                 stockHome.add(ri.activityInfo.name);
             }
         }
         // power_on_home, off by default. Not with boot_to_live_tv, or with Live TV picked as the Open on start app:
         // those open Live TV on purpose at boot.
-        String openOnStart = config.openOnStartChoice
-                ? getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).getString(OpenOnStart.KEY, "") : "";
-        powerOnLiveTv = config.powerOnHome && !config.bootToLiveTv && !config.liveTvPackage.equals(openOnStart)
-                ? config.liveTvPackage : "";
+        String openOnStart = config.get(ConfigKeys.OPEN_ON_START_CHOICE)
+                ? Config.read(this, ConfigKeys.OPEN_ON_START) : "";
+        String liveTv = config.get(ConfigKeys.LIVE_TV_PACKAGE);
+        powerOnLiveTv = config.get(ConfigKeys.POWER_ON_HOME) && !config.get(ConfigKeys.BOOT_TO_LIVE_TV)
+                && !liveTv.equals(openOnStart) ? liveTv : "";
         if (!powerOnLiveTv.isEmpty()) {
             armPowerOnHome();
         } else if (screenOnReceiver != null) {
@@ -142,7 +143,7 @@ public class HomeKeyService extends AccessibilityService {
         }
         if (!stockHome.isEmpty() || !powerOnLiveTv.isEmpty()) probeAtBoot();
         // gamepad_passthrough, off by default. Only with key_filter on: off, the service never filters keys.
-        if (config.gamepadPassthrough && config.keyFilter && gamepads == null) {
+        if (config.get(ConfigKeys.GAMEPAD_PASSTHROUGH) && config.get(ConfigKeys.KEY_FILTER) && gamepads == null) {
             gamepads = new GamepadPassthrough(this);
             gamepads.start();
         }

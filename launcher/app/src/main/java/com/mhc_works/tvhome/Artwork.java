@@ -123,7 +123,7 @@ final class Artwork {
 
     /** The file stems to try for a station's logo: empty when the switches are off or the name gives none. */
     private static List<String> logoStems(Context ctx, String name) {
-        if (ctx == null || !Config.load(ctx).senderlogo) return Collections.emptyList();
+        if (ctx == null || !Config.load(ctx).get(ConfigKeys.SENDERLOGO)) return Collections.emptyList();
         return SenderLogo.candidates(name);
     }
 
@@ -166,7 +166,7 @@ final class Artwork {
     }
 
     private static boolean enabled(Context ctx) {
-        return ctx != null && OnlineConsent.maySend(ctx, Config.load(ctx).onlineArtwork);
+        return ctx != null && OnlineConsent.maySend(ctx, Config.load(ctx).get(ConfigKeys.ONLINE_ARTWORK));
     }
 
     /** Candidate image URLs in preference order, or a definite miss; null means the lookup failed and nothing is remembered. */

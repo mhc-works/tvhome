@@ -28,7 +28,7 @@ public class OnlineConsentTest {
         OnlineConsent.declined(config);
         assertFalse(config.getBoolean("senderlogo"));
         assertFalse(config.getBoolean("online_artwork"));
-        assertFalse(config.getBoolean(Scores.SWITCH));
+        assertFalse(config.getBoolean(ConfigKeys.RATINGS.name));
         assertEquals(5, config.getInt("columns"));
         assertEquals(4, config.length());
     }
