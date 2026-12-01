@@ -164,6 +164,16 @@ public class TvDataTest {
         assertEquals(1, kept.size());
     }
 
+    @Test public void recentStationsKeepsOnlyStationsInOrder() {
+        List<RecentTv.Entry> stations = RecentTv.stations(Arrays.asList(entry(RecentTv.INPUT, "i1", 1),
+                entry(RecentTv.CHANNEL, "7", 2), entry(RecentTv.INPUT, "i2", 3), entry(RecentTv.CHANNEL, "9", 4)));
+        assertEquals(Arrays.asList("tv:channel:7", "tv:channel:9"), keys(stations));
+    }
+
+    @Test public void recentStationsOfOnlyInputsIsEmpty() {
+        assertTrue(RecentTv.stations(Arrays.asList(entry(RecentTv.INPUT, "i1", 1))).isEmpty());
+    }
+
     @Test public void recentRoundTrips() throws Exception {
         List<RecentTv.Entry> back = RecentTv.decode(RecentTv.encode(Arrays.asList(
                 entry(RecentTv.INPUT, "i1", 5), entry(RecentTv.CHANNEL, "7", 9))));

@@ -84,6 +84,15 @@ final class RecentTv {
         return null;
     }
 
+    /** Only the station entries, in the given order: Home shows no input as a card.
+     *  shortcut: input entries take places of the MAX_ENTRIES cap, so the row shows fewer stations; fine for a
+     *  handful of inputs, count the kinds apart if that grows. */
+    static List<Entry> stations(List<Entry> entries) {
+        List<Entry> stations = new ArrayList<>();
+        for (Entry e : entries) if (CHANNEL.equals(e.kind)) stations.add(e);
+        return stations;
+    }
+
     /** Puts the entry first, replaces an older one for the same target, drops stale ones, caps the list. */
     static List<Entry> merge(List<Entry> entries, Entry entry, long now) {
         List<Entry> next = new ArrayList<>();
