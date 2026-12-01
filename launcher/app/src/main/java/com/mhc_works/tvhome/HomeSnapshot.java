@@ -52,15 +52,9 @@ final class HomeSnapshot {
         }
         JSONArray tvArray = new JSONArray();
         for (TvCards.Tile t : tv) {
-            JSONObject o = new JSONObject().put("subtitle", orNull(t.subtitle)).put("current", t.current);
-            if (t.input != null) {
-                o.put("input", new JSONObject().put("id", t.input.id).put("label", t.input.label)
-                        .put("type", t.input.type));
-            } else {
-                o.put("channel", new JSONObject().put("id", t.channel.id).put("input", t.channel.inputId)
-                        .put("number", t.channel.number).put("name", t.channel.name));
-            }
-            tvArray.put(o);
+            tvArray.put(new JSONObject().put("subtitle", orNull(t.subtitle)).put("channel",
+                    new JSONObject().put("id", t.channel.id).put("input", t.channel.inputId)
+                            .put("number", t.channel.number).put("name", t.channel.name)));
         }
         return new JSONObject().put("version", VERSION).put("recent", recentArray).put("watching", watchingArray)
                 .put("tv", tvArray).toString();
@@ -98,11 +92,9 @@ final class HomeSnapshot {
         for (int i = 0; tvArray != null && i < tvArray.length(); i++) {
             JSONObject o = tvArray.optJSONObject(i);
             if (o == null) continue;
-            JSONObject in = o.optJSONObject("input"), ch = o.optJSONObject("channel");
-            if (in != null && !in.optString("id", "").isEmpty()) {
-                tv.add(new TvCards.Tile(new TvInputs.Input(in.getString("id"), in.optString("label"), in.optInt("type")),
-                        optString(o, "subtitle"), o.optBoolean("current")));
-            } else if (ch != null && ch.has("id")) {
+            // A snapshot written before Home dropped input cards may still hold input entries: skipped here.
+            JSONObject ch = o.optJSONObject("channel");
+            if (ch != null && ch.has("id")) {
                 tv.add(new TvCards.Tile(new TvChannels.Channel(ch.getLong("id"), ch.optString("input"),
                         ch.optString("number"), ch.optString("name")), optString(o, "subtitle")));
             }

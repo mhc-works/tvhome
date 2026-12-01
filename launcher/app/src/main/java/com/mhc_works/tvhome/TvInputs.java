@@ -181,9 +181,4 @@ final class TvInputs {
         }
         return false;
     }
-
-    /** Best effort: the input the launcher opened last. The platform exposes no current input to apps. */
-    static String current(Context ctx) {
-        return RecentTv.lastInput(ctx);
-    }
 }

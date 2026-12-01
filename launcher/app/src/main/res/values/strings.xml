@@ -246,7 +246,6 @@
     <string name="tab_tv">TV</string>
     <string name="row_tv">Recent TV</string>
     <string name="tv_channels">Channels</string>
-    <string name="tv_last_used">Last used</string>
     <string name="tv_now">Now: %1$s</string>
     <string name="tv_next">Next: %1$s</string>
     <string name="notifications">Notifications</string>

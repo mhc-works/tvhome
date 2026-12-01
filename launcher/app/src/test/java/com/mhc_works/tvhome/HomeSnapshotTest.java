@@ -15,7 +15,6 @@ public class HomeSnapshotTest {
                 new WatchItem("com.example.video", "Show", "S1 E2", "https://example.test/a.jpg", "example://watch/1", 1700000000000L, 0.4f),
                 new WatchItem("com.example.music", "Song", null, null, null, 5L));
         List<TvCards.Tile> tv = Arrays.asList(
-                new TvCards.Tile(new TvInputs.Input("input/1", "HDMI 1", 1007), "Last used", true),
                 new TvCards.Tile(new TvChannels.Channel(42L, "input/tuner", "7", "News"), "Now: X"));
         return new HomeSnapshot(Arrays.asList("com.example.a", "com.example.b"), watching, tv);
     }
@@ -32,10 +31,7 @@ public class HomeSnapshotTest {
         assertEquals(0.4f, w.progress, 0.001f);
         assertNull(back.watching.get(1).subtitle);
         assertEquals(-1f, back.watching.get(1).progress, 0f);
-        TvCards.Tile input = back.tv.get(0);
-        assertEquals("input/1", input.input.id);
-        assertTrue(input.current);
-        TvCards.Tile channel = back.tv.get(1);
+        TvCards.Tile channel = back.tv.get(0);
         assertEquals(42L, channel.channel.id);
         assertEquals("News", channel.channel.name);
         assertEquals("Now: X", channel.subtitle);
@@ -54,7 +50,8 @@ public class HomeSnapshotTest {
 
     @Test public void brokenEntriesAreSkippedOneByOne() throws Exception {
         HomeSnapshot s = HomeSnapshot.decode("{\"version\":1,\"recent\":[\"\",\"a\"],\"watching\":[{\"title\":\"x\"},"
-                + "{\"pkg\":\"p\",\"title\":\"t\"}],\"tv\":[{},{\"input\":{\"id\":\"i\"}}]}");
+                + "{\"pkg\":\"p\",\"title\":\"t\"}],\"tv\":[{},{\"input\":{\"id\":\"i\"}},"
+                + "{\"channel\":{\"id\":7}}]}");
         assertEquals(Collections.singletonList("a"), s.recent);
         assertEquals(1, s.watching.size());
         assertEquals(1, s.tv.size());

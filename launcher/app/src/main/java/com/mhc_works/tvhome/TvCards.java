@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
-/** Input and channel cards, for the Recent TV strip and the TV tab. Built off the main thread, then handed over. */
+/** Channel cards, for the Recent TV strip and the TV tab. Built off the main thread, then handed over. */
 final class TvCards {
     static final long LOGO_FADE_MS = 200;
 
@@ -25,31 +25,17 @@ final class TvCards {
     enum Face { LOGO, NUMBER, ICON }
 
     static final class Tile {
-        final TvInputs.Input input;
         final TvChannels.Channel channel;
         /** The whole name, "7 Channel name", for menus and TalkBack. */
         final String title;
-        /** The channel number the card shows as its own figure; null for an input or a channel without one. */
+        /** The channel number the card shows as its own figure; null for a channel without one. */
         final String number;
         /** The name line beside the number: the title without the number. */
         final String name;
-        /** Second line: what is on, or that it was used last; null for none. */
+        /** Second line: what is on; null for none. */
         final String subtitle;
-        /** The input the launcher switched to last: the platform does not say which one is on. */
-        final boolean current;
-
-        Tile(TvInputs.Input input, String subtitle, boolean current) {
-            this.input = input;
-            this.channel = null;
-            this.title = input.label;
-            this.number = null;
-            this.name = input.label;
-            this.subtitle = subtitle;
-            this.current = current;
-        }
 
         Tile(TvChannels.Channel channel, String subtitle) {
-            this.input = null;
             this.channel = channel;
             String num = channel.number.trim(), label = channel.name.trim();
             boolean both = !num.isEmpty() && !label.isEmpty();
@@ -57,40 +43,27 @@ final class TvCards {
             this.name = both ? label : num + label;
             this.title = both ? num + " " + label : name;
             this.subtitle = subtitle;
-            this.current = false;
         }
 
         /** HiddenItems key, shared with Recent TV. */
         String key() {
-            return input != null ? RecentTv.key(RecentTv.INPUT, input.id)
-                    : RecentTv.key(RecentTv.CHANNEL, String.valueOf(channel.id));
-        }
-
-        int icon() {
-            if (channel != null || input.isTuner()) return R.drawable.ic_livetv;
-            return input.isHdmi() ? R.drawable.ic_input : R.drawable.ic_av;
+            return RecentTv.key(RecentTv.CHANNEL, String.valueOf(channel.id));
         }
     }
 
     static final class Adapter extends CardRow.Adapter<Adapter.Holder> {
         private final Consumer<Tile> open;
         private final boolean grid;
-        private final int layout;
         private final ImageCache images;
         private final TvLogos logos;
         private List<Tile> items = new ArrayList<>();
         private IntConsumer logoFaded;
 
-        /**
-         * Cards from {@code layout}: item_tv for stations and mixed rows, or the lower item_tv_input for a strip of
-         * inputs only, which has no logo, number or second line.
-         */
-        Adapter(int row, CardRow.Listener listener, Consumer<Tile> open, boolean grid, int layout, Config cfg,
+        Adapter(int row, CardRow.Listener listener, Consumer<Tile> open, boolean grid, Config cfg,
                 ImageCache images, TvLogos logos) {
             super(row, listener, cfg);
             this.open = open;
             this.grid = grid;
-            this.layout = layout;
             this.images = images;
             this.logos = logos;
         }
@@ -99,7 +72,7 @@ final class TvCards {
         void logoArrived(String station) {
             for (int i = 0; i < items.size(); i++) {
                 Tile t = items.get(i);
-                if (t.channel != null && station.equals(t.channel.name)) notifyItemChanged(i, Boolean.TRUE);
+                if (station.equals(t.channel.name)) notifyItemChanged(i, Boolean.TRUE);
             }
         }
 
@@ -127,7 +100,7 @@ final class TvCards {
 
         @Override
         public int getItemViewType(int position) {
-            return CardRow.viewType(grid ? layout : -layout, row);
+            return CardRow.viewType(grid ? R.layout.item_tv : -R.layout.item_tv, row);
         }
 
         @Override
@@ -143,7 +116,7 @@ final class TvCards {
         @NonNull
         @Override
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View v = LayoutInflater.from(parent.getContext()).inflate(layout, parent, false);
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_tv, parent, false);
             if (grid) v.getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
             return new Holder(v);
         }
@@ -169,17 +142,14 @@ final class TvCards {
             sync(h.card);
             h.card.setContentDescription(A11y.cardLabel(t.title, t.subtitle));
             h.title.setText(t.name);
-            h.icon.setImageResource(t.icon());
-            h.current.setVisibility(t.current ? View.VISIBLE : View.GONE);
+            h.icon.setImageResource(R.drawable.ic_livetv);
             h.card.setOnClickListener(v -> open.accept(t));
-            // An input card (item_tv_input) has only its icon, name and dot; the status dot says what the line would.
-            if (h.logo == null) return;
             h.number.setText(t.number);
             h.number.setVisibility(t.number != null ? View.VISIBLE : View.GONE);
             h.subtitle.setText(t.subtitle);
             h.subtitle.setVisibility(t.subtitle != null ? View.VISIBLE : View.GONE);
             // Only a logo already on disk; the name stays, and the logo takes the number's or the icon's place.
-            String logo = t.channel == null ? null : logos.pathFor(t.channel.name);
+            String logo = logos.pathFor(t.channel.name);
             if (logo != null) {
                 // The logo box in item_tv.xml less its padding: logos are decoded no larger.
                 android.content.res.Resources res = h.card.getResources();
@@ -190,19 +160,17 @@ final class TvCards {
                 ImageCache.clear(h.logo);
                 h.logo.setImageDrawable(null);
             }
-            Face face = TvFacePick.of(t.channel != null, logo != null, t.number != null);
+            Face face = TvFacePick.of(logo != null, t.number != null);
             h.logo.setVisibility(face == Face.LOGO ? View.VISIBLE : View.GONE);
             h.logoNumber.setText(t.number);
             h.logoNumber.setVisibility(face == Face.NUMBER ? View.VISIBLE : View.GONE);
             h.icon.setVisibility(face == Face.ICON ? View.VISIBLE : View.GONE);
         }
 
-        /** On an input card (item_tv_input) logo, logoNumber, number and subtitle are null. */
         final class Holder extends RecyclerView.ViewHolder {
             final View card;
             final ImageView icon;
             final ImageView logo;
-            final View current;
             final TextView logoNumber;
             final TextView number;
             final TextView title;
@@ -213,7 +181,6 @@ final class TvCards {
                 card = v.findViewById(R.id.card);
                 icon = v.findViewById(R.id.icon);
                 logo = v.findViewById(R.id.logo);
-                current = v.findViewById(R.id.current);
                 logoNumber = v.findViewById(R.id.logoNumber);
                 number = v.findViewById(R.id.number);
                 title = v.findViewById(R.id.title);

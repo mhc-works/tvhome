@@ -36,11 +36,6 @@ final class AmbientPick {
         return "app:" + pkg;
     }
 
-    /** The light of an input tile (always dark): one per position. */
-    static String inputKey(int position) {
-        return "input:" + position;
-    }
-
     /** The light of a station tile: it differs once the Senderlogo shows, so a late logo lights the room. */
     static String stationKey(int position, boolean withLogo) {
         return "station:" + position + (withLogo ? ":logo" : "");

@@ -53,7 +53,7 @@ _Avoid_: Anbieter, service
 ## Inputs
 
 **Eingang** (Input):
-A connection of the TV that a picture comes in through, such as HDMI 1 or AV. The viewer can hide one Eingang, or all of them, from the TV tab; the inputs menu behind the top bar always lists every Eingang.
+A connection of the TV that a picture comes in through, such as HDMI 1 or AV. Home shows no Eingang as a card, neither on the TV tab nor in Recent TV; the viewer reaches every Eingang through the inputs menu behind the top bar, the quick settings or a remote button.
 _Avoid_: Quelle, Source
 
 ## Devices
@@ -119,7 +119,7 @@ The logo of a live TV station, shown centred straight on the dark card of a stat
 _Avoid_: Backdrop (a Backdrop is a picture of a title), icon, Kanalbild
 
 **Raumlicht** (Ambient light):
-The soft light behind the Apps and TV tabs in the colours of the focused tile (its banner, icon or Senderlogo), as the Backdrop lights the Home. It fades towards the far corner, shows only a hint for a white or grey tile, and stays dark for an input. In the code it is `Ambient`.
+The soft light behind the Apps and TV tabs in the colours of the focused tile (its banner, icon or Senderlogo), as the Backdrop lights the Home. It fades towards the far corner and shows only a hint for a white or grey tile. In the code it is `Ambient`.
 _Avoid_: Glow, Hintergrundfarbe, ambient (alone)
 
 ## Remote buttons

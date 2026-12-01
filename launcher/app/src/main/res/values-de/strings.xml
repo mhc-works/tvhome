@@ -65,7 +65,6 @@
     <string name="row_recommended">Empfehlungen</string>
     <string name="row_recent">Zuletzt verwendet</string>
     <string name="row_tv">Zuletzt gesehen</string>
-    <string name="tv_last_used">Zuletzt verwendet</string>
     <string name="tv_now">Jetzt: %1$s</string>
     <string name="tv_next">Danach: %1$s</string>
     <string name="hide_from_home">Auf Startseite ausblenden</string>

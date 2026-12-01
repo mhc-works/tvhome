@@ -947,11 +947,13 @@ public final class SettingsActivity extends Activity {
 
     private List<HiddenItems.Item> hiddenTv() {
         List<HiddenItems.Item> out = new ArrayList<>();
-        for (HiddenItems.Item item : HiddenItems.list(this)) if (item.key.startsWith(HiddenItems.TV)) out.add(item);
+        // Hidden inputs saved before Home dropped input cards stay in the settings, without effect, and are not listed.
+        String channelPrefix = RecentTv.key(RecentTv.CHANNEL, "");
+        for (HiddenItems.Item item : HiddenItems.list(this)) if (item.key.startsWith(channelPrefix)) out.add(item);
         return out;
     }
 
-    /** The inputs and channels Ausgeblendet in Zuletzt gesehen; OK brings one back. */
+    /** The channels Ausgeblendet in Zuletzt gesehen; OK brings one back. */
     private void hiddenTvPage() {
         header(R.string.settings_hidden_tv, 0);
         List<HiddenItems.Item> tv = hiddenTv();
