@@ -97,11 +97,11 @@ public class DesignScaleTest {
         assertTrue(String.join("\n", found), found.isEmpty());
     }
 
-    /** The cards: app, Continue watching, See all and TV (inputs and stations), their focus ring and status dot. */
+    /** The cards: app, Continue watching, See all and TV (stations), their focus ring and status dot. */
     @Test public void cardsKeepToTheScale() {
         List<String> found = new ArrayList<>();
         for (String path : new String[] {"layout/item_app.xml", "layout/item_watch.xml", "layout/item_see_all.xml",
-                "layout/item_tv.xml", "layout/item_tv_input.xml", "drawable/tile_bg.xml", "drawable/tv_card_bg.xml",
+                "layout/item_tv.xml", "drawable/tile_bg.xml", "drawable/tv_card_bg.xml",
                 "drawable/card_focus.xml", "drawable/badge_bg.xml", "drawable/status_dot.xml",
                 "drawable/banner_tv.xml"}) {
             found.addAll(SCALE.violations(new File(RES, path)));

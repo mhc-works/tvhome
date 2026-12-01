@@ -33,30 +33,18 @@ public class TvCardsTest {
         assertEquals("7", t.title);
     }
 
-    @Test public void anInputHasNoNumber() {
-        TvCards.Tile t = new TvCards.Tile(new TvInputs.Input("input/1", "HDMI 1", 1007), null, false);
-        assertNull(t.number);
-        assertEquals("HDMI 1", t.name);
-        assertEquals("HDMI 1", t.title);
-    }
-
     /** A station whose Senderlogo is on disk shows the logo in the logo box. */
     @Test public void aStationWithItsLogoShowsTheLogo() {
-        assertEquals(TvCards.Face.LOGO, TvFacePick.of(true, true, channel("7", "Das Erste").number != null));
+        assertEquals(TvCards.Face.LOGO, TvFacePick.of(true, channel("7", "Das Erste").number != null));
     }
 
     /** Without a logo, the station's number fills the same box, so logo and no-logo tiles line up. */
     @Test public void aStationWithoutALogoShowsItsNumberInTheLogoBox() {
-        assertEquals(TvCards.Face.NUMBER, TvFacePick.of(true, false, channel("17", "KiKA").number != null));
+        assertEquals(TvCards.Face.NUMBER, TvFacePick.of(false, channel("17", "KiKA").number != null));
     }
 
     /** With neither a logo nor a number of its own, a station keeps the TV icon. */
     @Test public void aStationWithoutLogoOrNumberShowsTheIcon() {
-        assertEquals(TvCards.Face.ICON, TvFacePick.of(true, false, channel("", "phoenix").number != null));
-    }
-
-    @Test public void anInputShowsItsIcon() {
-        TvCards.Tile t = new TvCards.Tile(new TvInputs.Input("input/1", "HDMI 1", 1007), null, false);
-        assertEquals(TvCards.Face.ICON, TvFacePick.of(t.channel != null, false, t.number != null));
+        assertEquals(TvCards.Face.ICON, TvFacePick.of(false, channel("", "phoenix").number != null));
     }
 }

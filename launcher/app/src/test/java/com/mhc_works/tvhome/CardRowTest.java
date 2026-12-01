@@ -12,9 +12,9 @@ public class CardRowTest {
     @Test public void twoRowsOfTheSameCardKindNeverShareAViewType() {
         assertNotEquals(CardRow.viewType(ITEM_WATCH, MainActivity.ROW_WATCHING),
                 CardRow.viewType(ITEM_WATCH, MainActivity.ROW_RECOMMENDED));
-        // The Home TV strip and the TV tab's inputs strip are both strips of TV cards.
+        // The Home TV strip and the TV tab's channel grid both show TV cards.
         assertNotEquals(CardRow.viewType(-ITEM_TV, MainActivity.ROW_TV),
-                CardRow.viewType(-ITEM_TV, MainActivity.TV_INPUTS));
+                CardRow.viewType(-ITEM_TV, MainActivity.TV_CHANNELS));
     }
 
     @Test public void aViewTypeStaysTheSameForTheSameRowAndKind() {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The TV tab: the inputs as a strip, then the tuner's channels as a grid when there are any. This layout clips its
+<!-- The TV tab: the tuner's channels as a grid when there are any. This layout clips its
      children, so the grid is cut at its own bounds: a view is clipped to its bounds by its parent's clipChildren, not
-     its own, and rows scrolled off the grid's top would otherwise be drawn over the title and the strip. The grid's
+     its own, and rows scrolled off the grid's top would otherwise be drawn over the title. The grid's
      padding still holds the focus ring. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tvTab"
@@ -11,15 +11,6 @@
     android:visibility="gone"
     android:clipChildren="true"
     android:clipToPadding="false">
-
-    <TextView
-        android:id="@+id/titleTvInputs"
-        style="@style/RowTitle"
-        android:text="@string/inputs" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/tvInputs"
-        style="@style/Row" />
 
     <TextView
         android:id="@+id/titleTvChannels"

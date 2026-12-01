@@ -125,8 +125,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
             {ROW_RECOMMENDED, R.id.sectionRecommended, R.id.rowRecommended},
             {ROW_WATCHLIST, R.id.sectionWatchlist, R.id.rowWatchlist},
             {ROW_TV, R.id.sectionTv, R.id.rowTv}};
-    /** The tab grids and the TV tab's inputs strip, as row ids for CardRow. */
-    static final int APPS_GRID = 100, TV_INPUTS = 102, TV_CHANNELS = 103;
+    /** The tab grids, as row ids for CardRow. */
+    static final int APPS_GRID = 100, TV_CHANNELS = 103;
     private static final int TAB_HOME = 0, TAB_APPS = 1, TAB_TV = 2;
     private static final float TV_WIDTH_DP = 200f;
     /** Guide reads are one query per channel: enough for a screenful and a scroll, not a whole cable lineup. */
@@ -198,10 +198,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
     private int[] screenOrder = {ROW_WATCHING, ROW_RECENT, ROW_RECOMMENDED, ROW_WATCHLIST, ROW_TV};
     private RecyclerView appsGrid;
     private View tvTab;
-    private RecyclerView tvInputsList;
     private RecyclerView tvChannelsGrid;
     private TvCards.Adapter tvAdapter;
-    private TvCards.Adapter tvInputsAdapter;
     private TvCards.Adapter tvChannelsAdapter;
     private int tvColumns;
     private List<TvCards.Tile> allTv = Collections.emptyList();
@@ -255,7 +253,6 @@ public class MainActivity extends Activity implements CardRow.Listener {
     private static boolean leftAtTop;
     private static final int[] rememberedColumns = new int[ROWS];
     private static int rememberedTile;
-    private static int rememberedInput;
     private static int rememberedChannel;
     /** Put focus back on the remembered card once the data arrives, unless the remote was used meanwhile. */
     private boolean restoreFocusPending;
@@ -524,7 +521,7 @@ public class MainActivity extends Activity implements CardRow.Listener {
         watchAdapter = new HomeCards.WatchAdapter(ROW_WATCHING, this, images, this::openWatch, cfg);
         watchlistAdapter = new HomeCards.WatchAdapter(ROW_WATCHLIST, this, images, this::openWatch, cfg);
         recommendedAdapter = new HomeCards.WatchAdapter(ROW_RECOMMENDED, this, images, this::openWatch, cfg);
-        tvAdapter = new TvCards.Adapter(ROW_TV, this, this::openTv, false, R.layout.item_tv, cfg, images, tvLogos);
+        tvAdapter = new TvCards.Adapter(ROW_TV, this, this::openTv, false, cfg, images, tvLogos);
         int recentWidth = Math.round(RECENT_WIDTH_DP * density);
         seeAllApps = new HomeCards.SeeAllAdapter(ROW_RECENT, this, this::seeAll, recentWidth,
                 Math.round(recentWidth * 9f / 16f), R.layout.item_see_all, cfg);
@@ -565,22 +562,17 @@ public class MainActivity extends Activity implements CardRow.Listener {
         appsAdapter = new AppAdapter(this, APPS_GRID, this, inner / columns - Math.round(16 * density), true, cfg);
         appsGrid.setAdapter(appsAdapter);
         tvTab = findViewById(R.id.tvTab);
-        tvInputsList = findViewById(R.id.tvInputs);
-        tvInputsList.setLayoutManager(stripLayout());
-        tvInputsAdapter = new TvCards.Adapter(TV_INPUTS, this, this::openTv, false, R.layout.item_tv_input, cfg,
-                images, tvLogos);
-        tvInputsList.setAdapter(tvInputsAdapter);
         tvChannelsGrid = findViewById(R.id.tvChannels);
         tvColumns = Math.max(1, inner / Math.round((TV_WIDTH_DP + 16) * density));
         tvChannelsGrid.setLayoutManager(topAlignedGridLayout(tvColumns));
-        tvChannelsAdapter = new TvCards.Adapter(TV_CHANNELS, this, this::openTv, true, R.layout.item_tv, cfg,
+        tvChannelsAdapter = new TvCards.Adapter(TV_CHANNELS, this, this::openTv, true, cfg,
                 images, tvLogos);
         tvChannelsGrid.setAdapter(tvChannelsAdapter);
         // A Senderlogo that arrives after its tile took focus lights the room then.
         tvChannelsAdapter.onLogoShown(position -> {
             if (tab == TAB_TV && position == rememberedChannel) lightFromLogo(position);
         });
-        for (RecyclerView grid : new RecyclerView[]{appsGrid, tvInputsList, tvChannelsGrid}) {
+        for (RecyclerView grid : new RecyclerView[]{appsGrid, tvChannelsGrid}) {
             grid.setItemAnimator(null);
             grid.setHasFixedSize(true);
             grid.setRecycledViewPool(pool);
@@ -1003,7 +995,6 @@ public class MainActivity extends Activity implements CardRow.Listener {
                 allRecommended = recommended;
                 allWatchlist = watchlist;
                 allTv = tv.recent;
-                tvInputsAdapter.setItems(tv.inputs);
                 tvChannelsAdapter.setItems(tv.channels);
                 showLists();
                 if (apps) {
@@ -1063,23 +1054,15 @@ public class MainActivity extends Activity implements CardRow.Listener {
         });
     }
 
-    /** Recent TV, the inputs and the channels with now and next, for the strip and the TV tab. */
+    /** Recent TV (stations only) and the channels with now and next, for the strip and the TV tab. */
     private static final class TvData {
         final List<TvCards.Tile> recent = new ArrayList<>();
-        final List<TvCards.Tile> inputs = new ArrayList<>();
         final List<TvCards.Tile> channels = new ArrayList<>();
     }
 
     /** Blocking: the input list, the channel table and its guide. Runs on the loader thread. */
     private TvData loadTv(Context app) {
         TvData out = new TvData();
-        String current = TvInputs.current(app);
-        Map<String, TvInputs.Input> inputs = new HashMap<>();
-        for (TvInputs.Input input : TvInputs.list(app)) {
-            inputs.put(input.id, input);
-            boolean on = input.id.equals(current);
-            out.inputs.add(new TvCards.Tile(input, on ? app.getString(R.string.tv_last_used) : null, on));
-        }
         List<TvChannels.Channel> channels = TvChannels.list(app);
         Map<Long, TvChannels.NowNext> guide = TvChannels.guide(app,
                 channels.subList(0, Math.min(GUIDE_CHANNELS, channels.size())), System.currentTimeMillis());
@@ -1089,14 +1072,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
             out.channels.add(tile);
             byChannel.put(String.valueOf(c.id), tile);
         }
-        for (RecentTv.Entry e : RecentTv.list(app)) {
-            if (RecentTv.INPUT.equals(e.kind) && inputs.containsKey(e.id)) {
-                TvInputs.Input input = inputs.get(e.id);
-                boolean on = e.id.equals(current);
-                out.recent.add(new TvCards.Tile(input, on ? app.getString(R.string.tv_last_used) : null, on));
-            } else if (RecentTv.CHANNEL.equals(e.kind) && byChannel.containsKey(e.id)) {
-                out.recent.add(byChannel.get(e.id));
-            }
+        for (RecentTv.Entry e : RecentTv.stations(RecentTv.list(app))) {
+            if (byChannel.containsKey(e.id)) out.recent.add(byChannel.get(e.id));
         }
         return out;
     }
@@ -1109,7 +1086,7 @@ public class MainActivity extends Activity implements CardRow.Listener {
     }
 
     private void openTv(TvCards.Tile tile) {
-        boolean opened = tile.input != null ? TvInputs.open(this, tile.input) : TvChannels.open(this, tile.channel);
+        boolean opened = TvChannels.open(this, tile.channel);
         if (!opened) Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
     }
 
@@ -1337,7 +1314,6 @@ public class MainActivity extends Activity implements CardRow.Listener {
         boolean channels = tvChannelsAdapter.getItemCount() > 0;
         findViewById(R.id.titleTvChannels).setVisibility(channels ? View.VISIBLE : View.GONE);
         tvChannelsGrid.setVisibility(channels ? View.VISIBLE : View.GONE);
-        findViewById(R.id.titleTvInputs).setVisibility(tvInputsAdapter.getItemCount() > 0 ? View.VISIBLE : View.GONE);
     }
 
     private boolean isInContent(View v) {
@@ -1493,9 +1469,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
     /** Down from the header, or back from an app: the remembered card of the open tab, or the tab when there is none. */
     private void focusContent() {
         if (tab == TAB_TV) {
-            int inputs = tvInputsAdapter.getItemCount(), channels = tvChannelsAdapter.getItemCount();
-            if (inputs > 0) focusIn(tvInputsList, HomeNav.column(rememberedInput, inputs));
-            else if (channels > 0) focusIn(tvChannelsGrid, HomeNav.column(rememberedChannel, channels));
+            int channels = tvChannelsAdapter.getItemCount();
+            if (channels > 0) focusIn(tvChannelsGrid, HomeNav.column(rememberedChannel, channels));
             else selectedTab().requestFocus();
             return;
         }
@@ -1560,7 +1535,6 @@ public class MainActivity extends Activity implements CardRow.Listener {
 
     private int rowOf(RecyclerView list) {
         if (list == appsGrid) return APPS_GRID;
-        if (list == tvInputsList) return TV_INPUTS;
         if (list == tvChannelsGrid) return TV_CHANNELS;
         for (int r = 0; r < ROWS; r++) if (rows[r] == list) return r;
         return ROW_WATCHING;
@@ -1574,11 +1548,6 @@ public class MainActivity extends Activity implements CardRow.Listener {
                 AppAdapter.Entry e = appsAdapter.entryAt(position);
                 ambient.show(AmbientPick.appKey(e.pkg), e.banner != null ? e.banner : e.icon);
             }
-            return;
-        }
-        if (row == TV_INPUTS) {
-            rememberedInput = position;
-            ambient.show(AmbientPick.inputKey(position), null);
             return;
         }
         if (row == TV_CHANNELS) {
@@ -1681,22 +1650,6 @@ public class MainActivity extends Activity implements CardRow.Listener {
         boolean left = keyCode == KeyEvent.KEYCODE_DPAD_LEFT;
         boolean horizontal = left || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
         boolean down = keyCode == KeyEvent.KEYCODE_DPAD_DOWN;
-        if (row == TV_INPUTS) {
-            int count = tvInputsAdapter.getItemCount();
-            if (horizontal) {
-                int target = HomeNav.nextColumn(position, count, !left);
-                if (target == position) return true;
-                focusIn(tvInputsList, target);
-            } else if (!down) {
-                selectedTab().requestFocus();
-            } else if (tvChannelsAdapter.getItemCount() > 0) {
-                focusIn(tvChannelsGrid, HomeNav.column(rememberedChannel, tvChannelsAdapter.getItemCount()));
-            } else {
-                return true;
-            }
-            click(keyCode);
-            return true;
-        }
         if (row == TV_CHANNELS) {
             int count = tvChannelsAdapter.getItemCount();
             int target;
@@ -1704,12 +1657,10 @@ public class MainActivity extends Activity implements CardRow.Listener {
                 if (GridNavigation.atHorizontalEdge(position, count, tvColumns, left)) return true;
                 target = left ? position - 1 : position + 1;
             } else {
-                target = HomeNav.gridBelowStrip(position, count, tvColumns, down, tvInputsAdapter.getItemCount());
+                target = HomeNav.gridVertical(position, count, tvColumns, down);
             }
             if (target == HomeNav.HEADER) selectedTab().requestFocus();
-            else if (target == HomeNav.STRIP_ABOVE) {
-                focusIn(tvInputsList, HomeNav.column(rememberedInput, tvInputsAdapter.getItemCount()));
-            } else if (target != position) focusIn(tvChannelsGrid, target);
+            else if (target != position) focusIn(tvChannelsGrid, target);
             else return true;
             click(keyCode);
             return true;
@@ -1781,8 +1732,8 @@ public class MainActivity extends Activity implements CardRow.Listener {
             addHideToggle(items, popup, HiddenItems.app(e.pkg), e.label);
             addPopupItem(items, popup, R.drawable.ic_settings, getString(R.string.library_app_info), () -> open(
                     new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + e.pkg))));
-        } else if (row == ROW_TV || row == TV_INPUTS || row == TV_CHANNELS) {
-            TvCards.Tile t = (row == ROW_TV ? tvAdapter : row == TV_INPUTS ? tvInputsAdapter : tvChannelsAdapter)
+        } else if (row == ROW_TV || row == TV_CHANNELS) {
+            TvCards.Tile t = (row == ROW_TV ? tvAdapter : tvChannelsAdapter)
                     .tileAt(position);
             addHideToggle(items, popup, t.key(), t.title);
         } else if (row == ROW_WATCHLIST) {

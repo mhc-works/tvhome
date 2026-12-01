@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An input or channel card: its Senderlogo, else a station's number in the logo's box, else its kind as an icon;
-     the number and name, and what is on or that it was used last. Text, radii and spacing come from the design scale and the tv_card_* dimens. -->
+<!-- A channel card: its Senderlogo, else its number in the logo's box, else the TV icon;
+     the number and name, and what is on. Text, radii and spacing come from the design scale and the tv_card_* dimens. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
@@ -56,15 +56,6 @@
             android:textColor="@color/text_muted"
             android:textSize="@dimen/text_size_headline"
             android:fontFamily="@string/font_medium"
-            android:visibility="gone" />
-
-        <View
-            android:id="@+id/current"
-            android:layout_width="@dimen/status_dot"
-            android:layout_height="@dimen/status_dot"
-            android:layout_gravity="top|end"
-            android:layout_margin="@dimen/tv_card_dot_inset"
-            android:background="@drawable/status_dot"
             android:visibility="gone" />
 
         <LinearLayout

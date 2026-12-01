@@ -8,14 +8,9 @@
          (card_focus.xml) nests inside it. The Senderlogo's box sits space_s below the card's top, centred, straight on
          the card's surface; the logo is drawn inside its padding. -->
     <dimen name="tv_card_inset">12dp</dimen>
-    <!-- An input card in the TV tab's inputs strip (item_tv_input.xml): as wide as a station card, but lower. -->
-    <dimen name="tv_input_width">200dp</dimen>
-    <dimen name="tv_input_height">96dp</dimen>
     <dimen name="tv_card_logo_width">184dp</dimen>
     <dimen name="tv_card_logo_height">52dp</dimen>
     <dimen name="tv_card_logo_padding_x">12dp</dimen>
-    <!-- The status dot (status_dot.xml), on a TV card and in the inputs menu. -->
+    <!-- The status dot (status_dot.xml), in the inputs menu. -->
     <dimen name="status_dot">8dp</dimen>
-    <!-- Centres the dot on a TV card's 24dp icon row: 12dp inset + (24dp - 8dp) / 2. -->
-    <dimen name="tv_card_dot_inset">20dp</dimen>
 </resources>
