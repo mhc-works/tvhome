@@ -518,7 +518,6 @@ public class CardsTest {
         }
         assertTrue(Cards.quarantine(store));
         assertEquals(14, bad.length());
-        assertTrue(bad.delete());
     }
 
     @Test
