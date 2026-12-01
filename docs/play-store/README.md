@@ -43,14 +43,14 @@ Der ursprüngliche Launcher deines Fernsehers bleibt installiert. Welcher Startb
 
 ## Graphics
 
-All without transparency, as Play asks. The screenshots come from the emulator smoke test (`.github/workflows/emulator-smoke.yml`) and show no private data.
+All without transparency, as Play asks. The screenshots come from a Philips TA5 (Android 14), in German like the listing; they show pages of Launcher settings, so no other company's app, no station and no private data is in them.
 
 | Field in the console | File | Size |
 |---|---|---|
 | App icon | [`app-icon-512.png`](app-icon-512.png) | 512 x 512 |
 | Feature graphic | [`feature-graphic-1024x500.png`](feature-graphic-1024x500.png) | 1024 x 500 |
-| Phone screenshots (at least 2) | [`android-tv-screenshot-home.jpg`](android-tv-screenshot-home.jpg), [`android-tv-screenshot-see-all.jpg`](android-tv-screenshot-see-all.jpg) | 1920 x 1080 |
+| Phone screenshots (at least 2) | [`android-tv-screenshot-settings-home.png`](android-tv-screenshot-settings-home.png), [`android-tv-screenshot-settings-permissions.png`](android-tv-screenshot-settings-permissions.png), [`android-tv-screenshot-settings-backup.png`](android-tv-screenshot-settings-backup.png) | 1920 x 1080 |
 | Android TV banner | [`android-tv-banner.png`](android-tv-banner.png) | 1280 x 720 |
-| Android TV screenshots (at least 1) | the same two screenshots | 1920 x 1080 |
+| Android TV screenshots (at least 1) | the same three screenshots | 1920 x 1080 |
 
 The main listing asks for phone screenshots even for a TV-only app; a 16:9 picture of 1920 x 1080 meets the phone rules, so the TV screenshots serve both. The graphics are one family, drawn from plain shapes with the name in Noto Sans Bold. The Android TV banner (here at 1280 x 720, in the APK as `drawable-nodpi/banner.jpg` at 320 x 180) and the feature graphic show the name over a row of five muted tiles with the middle one in focus; the icon (here at 512 x 512, in the APK as `mipmap-xhdpi/ic_launcher.jpg` at 192 x 192) shows that focused tile alone.
