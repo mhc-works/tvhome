@@ -220,7 +220,7 @@ final class Artwork {
 
             Lookup lookup = resolver.resolve();
             if (lookup == null) return null;
-            String name = sha1(key) + ext;
+            String name = sha256(key) + ext;
             File out = new File(dir, name);
             String used = null;
             String[] urls = lookup.urls;
@@ -396,12 +396,9 @@ final class Artwork {
         return URLEncoder.encode(s, "UTF-8");
     }
 
-    static String sha1(String s) {
+    static String sha256(String s) {
         try {
-            byte[] d = MessageDigest.getInstance("SHA-1").digest(s.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            for (byte b : d) sb.append(String.format("%02x", b));
-            return sb.toString();
+            return Cards.hex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }

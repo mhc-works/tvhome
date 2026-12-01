@@ -17,6 +17,11 @@ public class ArtworkTest {
             "{\"id\":4,\"type\":\"background\",\"main\":false,\"resolutions\":{\"original\":{\"url\":\"https://x/bg-nodims.jpg\"}}}," +
             "{\"id\":5,\"type\":\"banner\",\"main\":false,\"resolutions\":{\"original\":{\"url\":\"https://x/banner.jpg\",\"width\":758,\"height\":140}}}]";
 
+    @Test public void cacheNameIsTheSha256OfTheKey() {
+        // FIPS 180-2 test vector for "abc".
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", Artwork.sha256("abc"));
+    }
+
     @Test public void normaliseStripsMarksPunctuationAndCase() {
         assertEquals("the witcher 3 wild hunt", ArtworkPick.normalise("The Witcher® 3: Wild Hunt"));
         assertEquals("portal 2", ArtworkPick.normalise("  PORTAL™   2 "));
