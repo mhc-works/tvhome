@@ -48,9 +48,9 @@ Every tool takes the same switch: `--tv <name>` first on the command line, or `T
    the first row. DOWN changes the row; inside a row use LEFT and RIGHT only. UP from the top row lands in
    the tab bar, where RIGHT opens the TV tab and starts Live TV. A hero lookup (TVmaze, TMDB) takes 10 to
    25 s: wait before judging a backdrop.
-7. The TV tab shows Eingänge (HDMI) on top and Sender below, four cards per row, in channel order. From the TV
-   tab's first card, each DOWN moves one row, so the row with BR Süd, hr, MDR and NDR (channels 38 to 41) is
-   six DOWN away; more DOWN than rows wraps the focus to the last card. Read the names off the screen, then
+7. The TV tab shows only the Sender, four cards per row, in channel order, right under the top bar (an Eingang
+   is reached through the inputs menu, never as a card). Each DOWN moves one row; more DOWN than rows wraps
+   the focus to the last card, and the tab keeps its focus across HOME. Read the names off the screen, then
    adjust `SenderLogo` aliases; a Senderlogo miss is cached 7 days under the `logo2:` key, so after a rule change
    raise the digit in `SenderLogo.KEY_PREFIX` to make the TV ask again.
    Read titles from screenshots. `uiautomator dump` returns nothing here (once it coincided with the
