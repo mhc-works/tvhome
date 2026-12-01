@@ -53,4 +53,4 @@ All without transparency, as Play asks. The screenshots come from the emulator s
 | Android TV banner | [`android-tv-banner.png`](android-tv-banner.png) | 1280 x 720 |
 | Android TV screenshots (at least 1) | the same two screenshots | 1920 x 1080 |
 
-The main listing asks for phone screenshots even for a TV-only app; a 16:9 picture of 1920 x 1080 meets the phone rules, so the TV screenshots serve both. The icon and banners are the launcher's own wave background (`launcher/app/src/main/res/mipmap-xhdpi/ic_launcher.jpg`, `drawable-nodpi/banner.jpg`) with the name in Noto Sans Bold.
+The main listing asks for phone screenshots even for a TV-only app; a 16:9 picture of 1920 x 1080 meets the phone rules, so the TV screenshots serve both. The graphics are one family, drawn from plain shapes with the name in Noto Sans Bold. The Android TV banner (here at 1280 x 720, in the APK as `drawable-nodpi/banner.jpg` at 320 x 180) and the feature graphic show the name over a row of five muted tiles with the middle one in focus; the icon (here at 512 x 512, in the APK as `mipmap-xhdpi/ic_launcher.jpg` at 192 x 192) shows that focused tile alone.
