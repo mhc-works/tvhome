@@ -79,11 +79,6 @@ final class RecentTv {
         return kept;
     }
 
-    static synchronized String lastInput(Context ctx) {
-        for (Entry e : read(ctx)) if (INPUT.equals(e.kind)) return e.id;
-        return null;
-    }
-
     /** Only the station entries, in the given order: Home shows no input as a card.
      *  shortcut: input entries take places of the MAX_ENTRIES cap, so the row shows fewer stations; fine for a
      *  handful of inputs, count the kinds apart if that grows. */
