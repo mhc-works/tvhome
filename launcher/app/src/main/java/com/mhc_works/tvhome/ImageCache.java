@@ -166,7 +166,7 @@ final class ImageCache {
     /** Remote pictures share {@link Artwork}'s disk cache, keyed by the URL's hash, trimmed oldest-used first. */
     private byte[] fetchCached(String source) throws IOException {
         File dir = Artwork.cacheDir(ctx);
-        File file = new File(dir, Artwork.sha1(source));
+        File file = new File(dir, Artwork.sha256(source));
         if (!file.isFile() || file.length() == 0) {
             // Card pictures have no switch of their own: only the viewer's consent lets one be fetched.
             if (!OnlineConsent.maySend(ctx, true) || !(dir.isDirectory() || dir.mkdirs())) return null;

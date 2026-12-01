@@ -1,6 +1,8 @@
 package com.mhc_works.tvhome;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.xmlpull.v1.XmlPullParser;
 
 import java.io.File;
@@ -27,6 +29,8 @@ import static org.junit.Assert.fail;
 
 /** Plain JVM tests for the module card validators, the parser limits and the decision file format. */
 public class CardsTest {
+
+    @Rule public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     private static final String DIGEST_A = "7f3a91c0b2e4000000000000000000000000000000000000000000000000abcd";
     private static final String DIGEST_B = "0202281bb726dbc12b82622dee50a278656128a82204db3cf055f8f5c006e405";
@@ -499,8 +503,7 @@ public class CardsTest {
 
     @Test
     public void quarantineMovesTheBadFileAside() throws Exception {
-        File dir = File.createTempFile("cards", "dir");
-        assertTrue(dir.delete() && dir.mkdir());
+        File dir = temporaryFolder.newFolder();
         File store = new File(dir, Cards.STORE_FILE);
         try (FileOutputStream out = new FileOutputStream(store)) {
             out.write("not json".getBytes(StandardCharsets.UTF_8));
@@ -515,7 +518,6 @@ public class CardsTest {
         }
         assertTrue(Cards.quarantine(store));
         assertEquals(14, bad.length());
-        assertTrue(bad.delete() && dir.delete());
     }
 
     @Test
