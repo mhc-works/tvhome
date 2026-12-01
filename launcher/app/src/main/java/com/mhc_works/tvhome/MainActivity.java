@@ -1060,7 +1060,7 @@ public class MainActivity extends Activity implements CardRow.Listener {
         final List<TvCards.Tile> channels = new ArrayList<>();
     }
 
-    /** Blocking: the input list, the channel table and its guide. Runs on the loader thread. */
+    /** Blocking: the channel table and its guide. Runs on the loader thread. */
     private TvData loadTv(Context app) {
         TvData out = new TvData();
         List<TvChannels.Channel> channels = TvChannels.list(app);
@@ -1577,7 +1577,7 @@ public class MainActivity extends Activity implements CardRow.Listener {
 
     /** A station tile took focus: its Senderlogo is fetched (once; the tiles show it when it arrives). */
     private void focusStation(TvCards.Tile tile) {
-        if (tile.channel != null) tvLogos.focus(tile.channel.name);
+        tvLogos.focus(tile.channel.name);
     }
 
     /**

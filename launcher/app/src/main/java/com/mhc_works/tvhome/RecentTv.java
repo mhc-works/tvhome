@@ -43,7 +43,7 @@ final class RecentTv {
 
     /** Hidden-item key, "tv:input:<id>" or "tv:channel:<id>". */
     static String key(String kind, String id) {
-        return "tv:" + kind + ":" + id;
+        return HiddenItems.TV + kind + ":" + id;
     }
 
     private static File file(Context ctx) {
