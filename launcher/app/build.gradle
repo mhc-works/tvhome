@@ -24,9 +24,8 @@ def bundleRequested = gradle.startParameter.taskNames.any { it.toLowerCase().con
 def releaseKey = bundleRequested ? keyFiles.upload : keyFiles.appSigning
 
 // The version is computed, never typed. CI passes -PtvhomeVersionName and -PtvhomeVersionCode; a local build (ADB)
-// asks tools/release.py for the next one and marks the name "-local", so it installs over the last Play release.
-// shortcut: a local build takes the code of the next Play release of the same day, and then Play does not update
-// that TV until the following release; upgrade to a separate local range if that bites.
+// asks tools/release.py for a "-local" name with the newest release's code: it installs over that Play release, and
+// the next Play release still updates the TV (a local build with the next release's code blocked it, 2026-12-02).
 def releaseVersion = { ->
     def givenName = project.findProperty('tvhomeVersionName')
     def givenCode = project.findProperty('tvhomeVersionCode')
@@ -39,7 +38,7 @@ def releaseVersion = { ->
     def hint = "pass -PtvhomeVersionName and -PtvhomeVersionCode"
     def process
     try {
-        process = [python, releaseToolFile.path, 'next-version'].execute(null, rootProject.projectDir.parentFile)
+        process = [python, releaseToolFile.path, 'next-version', '--local'].execute(null, rootProject.projectDir.parentFile)
     } catch (IOException missingInterpreter) {
         throw new GradleException("${python} not found (${missingInterpreter.message}); ${hint}")
     }
@@ -50,7 +49,7 @@ def releaseVersion = { ->
     if (process.exitValue() != 0 || nextVersionParts.length != 2) {
         throw new GradleException("${releaseToolFile.path} next-version failed (exit ${process.exitValue()}): ${standardError.toString().trim()}; ${hint}")
     }
-    return [name: nextVersionParts[0] + '-local', code: nextVersionParts[1] as int]
+    return [name: nextVersionParts[0], code: nextVersionParts[1] as int]
 }()
 
 android {

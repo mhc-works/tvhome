@@ -83,6 +83,15 @@ class NextVersionTest(unittest.TestCase):
         subprocess.run(["git", "checkout", "-q", "-"], cwd=self.repo, check=True, env=self.env)
         self.assertEqual(self.run_tool("--date", "2026-11-28").returncode, 0)
 
+    def test_a_local_build_keeps_the_last_release_code(self):
+        # The next Play release must stay above a TV that got a local build (TA5, 2026-12-02: same code, no update).
+        self.tag("v2026.11.27.3", "v2026.11.28.1", "v2026.11.28.rc")
+        self.assertEqual(self.run_tool("--date", "2026-11-28", "--local").stdout, "2026.11.28.2-local 26112801\n")
+        self.assertEqual(self.next_version().stdout, "2026.11.28.2 26112802\n")
+
+    def test_a_local_build_before_any_release_takes_the_next_code(self):
+        self.assertEqual(self.run_tool("--date", "2026-11-28", "--local").stdout, "2026.11.28.1-local 26112801\n")
+
     def test_above_99_fails(self):
         self.tag("v2026.11.28.99")
         result = self.next_version()

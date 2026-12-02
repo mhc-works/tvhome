@@ -6,7 +6,7 @@ Decisions:
 - A release is uploaded to Google Play's internal test track. Both TVs are signed in with a tester account, so Play updates the launcher on them while they are idle. Nothing reaches a TV over ADB for an update.
 - Play App Signing uses the app signing key that already signs the installed launcher, so a Play update installs over it. CI signs the bundle with the upload key only; the app signing key never leaves the owner.
 - The device profile lives in the app's external files folder, which an update keeps. It is pushed when a TV is set up or when its profile changes, not after every install.
-- A local build over ADB stays possible for debugging; its version name ends in `-local` (`tools/release.py next-version`).
+- A local build over ADB stays possible for debugging; its version name ends in `-local` and it keeps the newest release's version code, so the next Play release still updates that TV (`tools/release.py next-version --local`).
 - The Play Console is set up once by hand, along `docs/release-signing.md`, "One-time Play Console setup". Google does not allow that setup through an API.
 
 Rejected alternatives:
