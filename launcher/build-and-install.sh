@@ -114,6 +114,10 @@ case "$OUT" in
     echo "ERROR: pm install refused the APK as too new for this set (INSTALL_FAILED_OLDER_SDK): the TV runs an older SDK than the launcher's minSdk ${MIN_SDK:-in app/build.gradle}." >&2
     echo "The stock launcher was left untouched. Read both numbers and see docs/TROUBLESHOOTING.md." >&2
     exit 1 ;;
+  *INSTALL_FAILED_VERSION_DOWNGRADE*)
+    # A local build takes the newest v* tag's code (tools/release.py --local): a clone without the latest tag is older.
+    echo "ERROR: the TV has a newer release than this clone's tags: git fetch --tags origin, then build again. The stock launcher was left untouched." >&2
+    exit 1 ;;
   *) echo "ERROR: pm install failed; the stock launcher was left untouched." >&2; exit 1 ;;
 esac
 # Replacing the launcher while it is Home lets Android restart it mid-update, and on a TCL G03

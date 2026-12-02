@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 RELEASE_TIME_ZONE = "Europe/Berlin"
 
 MAX_RELEASES_PER_DAY = 99
+RELEASE_TAG = re.compile(r"v(\d{4}\.\d{2}\.\d{2})\.(\d+)")  # v2026.11.28.1: the day and its number
 MAX_NOTES_CHARACTERS = 500
 DEFAULT_NOTE = "Improvements and fixes."
 
@@ -65,30 +66,33 @@ def next_version(day):
     number = max(taken, default=0) + 1
     if number > MAX_RELEASES_PER_DAY:
         sys.exit(f"release.py: {day:%Y-%m-%d} already has {MAX_RELEASES_PER_DAY} releases; wait for tomorrow")
-    return f"{day:%Y.%m.%d}.{number}", f"{day:%y%m%d}{number:02d}"
+    return f"{day:%Y.%m.%d}.{number}", version_code(day, number)
 
 
-RELEASE_TAG = re.compile(r"v(\d{2})(\d{2})\.(\d{2})\.(\d{2})\.(\d+)")
+def version_code(day, number):
+    return f"{day:%y%m%d}{number:02d}"
+
+
+def release_tags_newest_first():
+    return subprocess.run(["git", "tag", "--list", "v*", "--sort=-v:refname"], capture_output=True, text=True,
+                          check=True, timeout=30).stdout.split()
 
 
 def newest_release_code():
     """The version code of the newest v* release tag, or None before the first release."""
-    for tag in subprocess.run(["git", "tag", "--list", "v*", "--sort=-v:refname"], capture_output=True, text=True,
-                              check=True, timeout=30).stdout.split():
+    for tag in release_tags_newest_first():
         match = RELEASE_TAG.fullmatch(tag)
         if match:
-            _, year, month, day, number = match.groups()
-            return f"{year}{month}{day}{int(number):02d}"
+            return version_code(datetime.datetime.strptime(match[1], "%Y.%m.%d"), int(match[2]))
     return None
 
 
 def newest_release_tag_is_in_head():
     """True when there is no v* tag yet, or the newest one (by version) is HEAD or one of its ancestors."""
-    release_tags_newest_first = subprocess.run(["git", "tag", "--list", "v*", "--sort=-v:refname"], capture_output=True,
-                                               text=True, check=True, timeout=30).stdout.split()
-    if not release_tags_newest_first:
+    tags = release_tags_newest_first()
+    if not tags:
         return True
-    return subprocess.run(["git", "merge-base", "--is-ancestor", release_tags_newest_first[0], "HEAD"],
+    return subprocess.run(["git", "merge-base", "--is-ancestor", tags[0], "HEAD"],
                           timeout=30).returncode == 0
 
 

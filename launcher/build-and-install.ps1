@@ -71,6 +71,7 @@ $apk = 'app\build\outputs\apk\release\app-release.apk'
 if ($LASTEXITCODE -ne 0) { throw 'APK upload failed' }
 $out = & $py -I ..\tools\tv.py 'pm install -r /data/local/tmp/tvhome.apk; rm -f /data/local/tmp/tvhome.apk'
 Write-Host $out
+if ("$out" -match 'INSTALL_FAILED_VERSION_DOWNGRADE') { throw 'the TV has a newer release than this clone''s tags: git fetch --tags origin, then build again. The stock launcher was left untouched.' }
 if ("$out" -notmatch 'Success') { throw 'pm install failed; the stock launcher was left untouched' }
 # Stop the instance Android restarted mid-update, which can come up non-occluding (see build-and-install.sh,
 # https://github.com/Gathin23/cleanyourtv/issues/1101), and write back a key helper the force stop took off the list. Through stdin: Windows PowerShell 5.1
