@@ -1,4 +1,4 @@
-"""launcher/check.sh builds the launcher only when something under launcher/ differs from origin/main, and it
+"""launcher/check.sh builds the launcher only when something under launcher/ differs from origin/main or --force-build is given, and it
 drops a git hook's environment before anything runs.
 
 The real check.sh runs in a temp repository with a fake gradlew that records its call and writes a small APK.
@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 GRADLEW = """#!/usr/bin/env bash
 touch "$(dirname "$0")/../gradle-ran"
 # names only, never values; the keystore file must exist when the build reads it
-env | cut -d= -f1 | grep '^TVHOME_' | sort > "$(dirname "$0")/../gradle-env"
-[ -z "${TVHOME_UPLOAD_KEYSTORE_PATH:-}" ] || [ -f "$TVHOME_UPLOAD_KEYSTORE_PATH" ] || echo missing > "$(dirname "$0")/../gradle-env"
+env | cut -d= -f1 | grep -E '^(TVHOME|ANDROID_KEYSTORE)_' | sort > "$(dirname "$0")/../gradle-env"
+[ -z "${ANDROID_KEYSTORE_FILE:-}" ] || [ -f "$ANDROID_KEYSTORE_FILE" ] || echo missing > "$(dirname "$0")/../gradle-env"
 echo "$*" > "$(dirname "$0")/../gradle-args"
 mkdir -p app/build/outputs/apk/release && echo apk > app/build/outputs/apk/release/app-release.apk
 """
@@ -33,7 +33,7 @@ class GateBuildSkipTest(unittest.TestCase):
     def setUp(self):
         self.repo = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.repo, ignore_errors=True)
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "TVHOME_"))}   # the outer gate exports a key
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "TVHOME_", "ANDROID_KEYSTORE_"))}   # the outer gate exports a key
         for folder in ("launcher", "tools", "tests"):
             (self.repo / folder).mkdir()
         shutil.copy2(ROOT / "launcher" / "check.sh", self.repo / "launcher" / "check.sh")
@@ -50,8 +50,8 @@ class GateBuildSkipTest(unittest.TestCase):
                         ["update-ref", "refs/remotes/origin/main", "HEAD"]):
             subprocess.run(["git", *command], cwd=self.repo, check=True, env=self.env)
 
-    def gate(self, **env):
-        return subprocess.run(["bash", str(self.repo / "launcher" / "check.sh")], cwd=self.repo, text=True,
+    def gate(self, *arguments, **env):
+        return subprocess.run(["bash", str(self.repo / "launcher" / "check.sh"), *arguments], cwd=self.repo, text=True,
                               capture_output=True, timeout=120, env=dict(self.env, **env))
 
     def test_nothing_changed_under_launcher_skips_the_build(self):
@@ -60,6 +60,15 @@ class GateBuildSkipTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("build skipped", result.stdout)
         self.assertFalse((self.repo / "gradle-ran").exists())
+
+    def test_force_build_builds_an_unchanged_launcher(self):
+        # The release workflow checks main itself, where launcher/ never differs from origin/main.
+        result = self.gate("--force-build")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((self.repo / "gradle-ran").exists())
+
+    def test_an_unknown_argument_stops_the_gate(self):
+        self.assertEqual(self.gate("--force").returncode, 2)
 
     def test_a_change_under_launcher_builds(self):
         for name in ("tracked", "untracked"):
@@ -75,7 +84,7 @@ class GateBuildSkipTest(unittest.TestCase):
                 (self.repo / "launcher" / "new.txt").unlink(missing_ok=True)
 
     SETTINGS = ["TVHOME_APP_SIGNING_KEYSTORE_PATH", "TVHOME_APP_SIGNING_KEYSTORE_PASSWORD",
-                "TVHOME_UPLOAD_KEYSTORE_PATH", "TVHOME_UPLOAD_KEYSTORE_PASSWORD"]
+                "ANDROID_KEYSTORE_FILE", "ANDROID_KEYSTORE_PASSWORD"]
 
     def build_with(self, **env):
         with (self.repo / "launcher" / "new.txt").open("a") as f:
@@ -91,8 +100,8 @@ class GateBuildSkipTest(unittest.TestCase):
 
     def test_a_configured_key_is_left_alone(self):
         result = self.build_with(TVHOME_APP_SIGNING_KEYSTORE_PATH="/nonexistent/own.key",
-                                 TVHOME_UPLOAD_KEYSTORE_PATH="/nonexistent/up.key",
-                                 TVHOME_APP_SIGNING_KEYSTORE_PASSWORD="x", TVHOME_UPLOAD_KEYSTORE_PASSWORD="x")
+                                 ANDROID_KEYSTORE_FILE="/nonexistent/up.key",
+                                 TVHOME_APP_SIGNING_KEYSTORE_PASSWORD="x", ANDROID_KEYSTORE_PASSWORD="x")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("throwaway", result.stdout)
         self.assertEqual("missing", (self.repo / "gradle-env").read_text().strip())

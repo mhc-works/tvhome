@@ -4,10 +4,16 @@
 # Exits non-zero on the first failure, so a caller (an agent, the pre-push hook) never needs to read the output.
 #
 # The launcher build is skipped when nothing under launcher/ differs from origin/main: a docs or tools change
-# cannot move the APK. CI builds every time.
+# cannot move the APK. CI builds every time, and so does --force-build: the release workflow runs on main itself.
 #
-# Usage: launcher/check.sh        JAVA_HOME (JDK 17) and ANDROID_HOME default to the Linux paths below.
+# Usage: launcher/check.sh [--force-build]        JAVA_HOME (JDK 17) and ANDROID_HOME default to the Linux paths below.
 set -euo pipefail
+force_build=
+case "${1:-}" in
+    "") ;;
+    --force-build) force_build=yes ;;
+    *) echo "launcher check: unknown argument $1 (only --force-build)" >&2; exit 2 ;;
+esac
 cd "$(dirname "$0")"
 # Run from the pre-push hook, GIT_DIR and its friends name this repository: a test that calls `git init` in a
 # temp folder would then reconfigure this one. Without them git looks at the folder it is run in.
@@ -36,7 +42,8 @@ if ! python3 "$ROOT/tools/scan_tree.py" "$ROOT" >&2; then
 fi
 
 # Tracked and untracked files under launcher/, against origin/main; no origin/main means build.
-if git -C "$ROOT" rev-parse -q --verify origin/main >/dev/null \
+if [ -z "$force_build" ] \
+        && git -C "$ROOT" rev-parse -q --verify origin/main >/dev/null \
         && git -C "$ROOT" diff --quiet origin/main -- launcher \
         && [ -z "$(git -C "$ROOT" status --porcelain -- launcher)" ]; then
     echo "launcher check: launcher/ is as on origin/main; build skipped"

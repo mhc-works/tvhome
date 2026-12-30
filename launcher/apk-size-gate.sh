@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The APK size gate: the release APK must stay under 640 KB (655,360 B), the launcher targets 1 GB TVs.
-# Prints the size and exits 1 when the APK is at or over the limit. check.sh and the release workflow both call it.
+# Prints the size and exits 1 when the APK is at or over the limit. check.sh calls it.
 # Usage: launcher/apk-size-gate.sh [apk]   (default: the release APK under launcher/app/build)
 set -euo pipefail
 MAX_APK_BYTES=655360

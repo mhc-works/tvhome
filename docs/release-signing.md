@@ -17,8 +17,11 @@ Two keys are involved:
 |---|---|
 | `TVHOME_APP_SIGNING_KEYSTORE_PATH` | path of `app-signing.jks`, the app signing key |
 | `TVHOME_APP_SIGNING_KEYSTORE_PASSWORD` | the password `keytool` asked for when that file was made |
-| `TVHOME_UPLOAD_KEYSTORE_PATH` | path of `upload.jks`, the upload key |
-| `TVHOME_UPLOAD_KEYSTORE_PASSWORD` | the password `keytool` asked for when that file was made |
+| `ANDROID_KEYSTORE_FILE` | path of `upload.jks`, the upload key |
+| `ANDROID_KEYSTORE_PASSWORD` | the password `keytool` asked for when that file was made |
+
+The names of the upload pair are the ones the
+[shared release workflow](https://github.com/mhc-works/android-release) uses for every app.
 
 Set them as environment variables, or append the four lines of `launcher/local.properties.example` to your
 `launcher/local.properties` (ignored by the repo; it already holds `sdk.dir`) and fill them in.
@@ -77,8 +80,9 @@ up again: Android refuses an update signed with a different key.
 make a throwaway key under `launcher/app/build` (`launcher/throwaway-key.sh`, one keystore with both aliases), say so,
 and sign with it; a pair that is set is left alone. That
 build is not installable by design: `launcher/build-and-install.sh` never makes a throwaway key and stops at the
-missing settings. CI signs a release bundle with the upload key only, from the repository secrets of
-[One-time Play Console setup](#one-time-play-console-setup); the app signing key never goes to CI.
+missing settings. The release workflow signs a release bundle with the upload key only, from the secrets of the GitHub
+environment `release` ([One-time Play Console setup](#one-time-play-console-setup), step 5); the app signing key never
+goes to GitHub.
 
 ## One-time Play Console setup
 
@@ -93,17 +97,13 @@ Do this once, by hand, in the order below; after it a release needs no hand (`do
      --encryption-key-path=<folder>/play-encryption-public-key.pem
    ```
    The encryption key file is the one Play's page offers for download; use the file names and flags the page gives if they differ. Upload `app-signing-for-play.zip` where the page asks, then delete the zip. Play now signs what users get with the same key that is on the TVs, so a Play update installs over the installed launcher.
-4. **Register the upload key.** On the same page, in "Upload key certificate", register the certificate of `upload.jks` (the page names the format; export it with `keytool -export -rfc -keystore <folder>/upload.jks -alias upload -file <folder>/upload-certificate.pem`). If Play offers to make its own upload key, decline: CI signs with the `upload` alias made above.
-5. **Build the first bundle by hand with the CalVer version.** Fill the two upload settings (see "The four settings"), then from the repository root:
+4. **Register the upload key.** On the same page, in "Upload key certificate", register the certificate of `upload.jks` (the page names the format; export it with `keytool -export -rfc -keystore <folder>/upload.jks -alias upload -file <folder>/upload-certificate.pem`). If Play offers to make its own upload key, decline: the release workflow signs with the `upload` alias made above. Compare the SHA-256 fingerprint that the page shows for the upload key with `upload_key_sha256` in `.github/workflows/release.yml`; the workflow refuses a bundle signed with another key.
+5. **Store the upload key in the environment `release` and build the first bundle.** Create the environment before you store anything, as [the first release](https://github.com/mhc-works/android-release/blob/main/docs/first-release.md#2-store-the-upload-key-as-secrets) of the shared workflow shows: it must admit only the branch `main`. Then, in a clone of this repository with `gh auth login` done (nothing is printed):
    ```bash
-   read -r VERSION_NAME VERSION_CODE < <(python3 tools/release.py next-version)
-   (cd launcher && ./gradlew bundleRelease \
-     -PtvhomeVersionName="$VERSION_NAME" -PtvhomeVersionCode="$VERSION_CODE")
+   base64 -w0 <folder>/upload.jks | gh secret set TVHOME_UPLOAD_KEYSTORE_BASE64 --env release
+   gh secret set TVHOME_UPLOAD_KEYSTORE_PASSWORD --env release        # prompts; type the password there
    ```
-   The bundle is `launcher/app/build/outputs/bundle/release/app-release.aab`. Play rejects a version code below the highest it knows, so the first upload must come from this scheme. Right after the upload (step 7), tag the commit you built and push the tag, so CI's next number does not take the same one:
-   ```bash
-   git tag "v$VERSION_NAME" && git push origin "v$VERSION_NAME"
-   ```
+   On macOS use `base64 -i <folder>/upload.jks | tr -d '\n'` instead of `base64 -w0`. Never store the app signing key here, and never store a key as a secret of the repository: a workflow on any branch could read it. Merge a PR with the label `release`. Without the service account of step 12 the workflow tags the version and keeps the signed bundle in its run; download it from that run: `gh run download <run ID> -n signed-release-bundle`.
 6. **Fill in the store listing minimum.** **Grow users > Store presence > Main store listing** (German console: **Nutzer gewinnen > Store-Präsenz > Haupt-Store-Eintrag**). Everything it asks for is ready in [`docs/play-store/`](play-store/README.md): the German short and full description, the app icon (512 x 512 px), the feature graphic (1024 x 500 px), the phone screenshots, and in the **Android TV** section the TV banner (1280 x 720 px) and the TV screenshots (1920 x 1080 px); the page says which file goes in which field. New screenshots: blur Wi-Fi names, people's names and cities. The internal test track needs only this minimum; the production listing is out of scope.
 7. **Upload the first bundle to the internal track.** **Test and release > Testing > Internal testing > Create new release**. Upload `app-release.aab`. Release name: the version name. Release notes: one line, in German, for example `Erste Version über Play.` **Next**, then **Save and publish** (the button may read "Start rollout to Internal testing").
 8. **Answer the content rating questionnaire.** **Monitor and improve > Policy and programs > App content**, **Content ratings**, **Start questionnaire**. Category: utility, productivity or other tool. Answer no to violence, sexual content, language, drugs, gambling and user-generated content. Save, then **Submit**.
@@ -120,19 +120,9 @@ Do this once, by hand, in the order below; after it a release needs no hand (`do
     If Play asks for a video, record the launcher's "Remote buttons" settings page, the TV's Accessibility switch for the service and a button press.
 11. **Set up the testers.** **Test and release > Testing > Internal testing > Testers** tab > **Create email list**. List name: `TVs`. Add the Google account of each TV (the Philips TA5 and the PEAQ; type them in the console only), **Save changes**, then **Create**. Tick the list under Testers, enter a feedback email (the address of `PRIVACY.md`), copy the opt-in link and **Save changes**. Open the link on each TV's account (in a browser signed in with that account, or on the TV), choose **Become a tester**, then open the launcher's page in the TV's Play Store. The link works once the app is published to the internal track (step 7).
 12. **Make the CI service account.** In [Google Cloud Console](https://console.cloud.google.com): create a project (or take one), enable the **Google Play Android Developer API** (**APIs & Services > Library**), then **IAM & Admin > Service Accounts > Create service account**, name `play-release`, no roles. Open it, **Keys > Add key > Create new key > JSON**, save the file outside the repo (for example `<folder>/play-service-account.json`). In Play Console: **Users and permissions > Invite new users**, enter the service account's email, under "App permissions" add this app, grant **Release to testing tracks** (and the view permissions the upload action reads); **Invite user**.
-13. **Store the three repository secrets** (in a clone of the repository, `gh auth login` done; nothing is printed):
-
-    | Secret | Holds |
-    |---|---|
-    | `TVHOME_UPLOAD_KEYSTORE_BASE64` | `upload.jks`, base64 |
-    | `TVHOME_UPLOAD_KEYSTORE_PASSWORD` | the upload keystore's password (the same as the setting of that name) |
-    | `PLAY_SERVICE_ACCOUNT_JSON` | the service account's JSON key file |
-
+13. **Store the service account in the environment `release`**, beside the two secrets of step 5. Keep the file with the keys, off this computer, once it is stored:
     ```bash
-    base64 -w0 <folder>/upload.jks | gh secret set TVHOME_UPLOAD_KEYSTORE_BASE64
-    gh secret set TVHOME_UPLOAD_KEYSTORE_PASSWORD        # prompts; type the password there
-    gh secret set PLAY_SERVICE_ACCOUNT_JSON < <folder>/play-service-account.json
+    gh secret set PLAY_SERVICE_ACCOUNT_JSON --env release < <folder>/play-service-account.json
     ```
-
-    On macOS use `base64 -i <folder>/upload.jks | tr -d '\n'` instead of `base64 -w0`. Never store the app signing key here. Keep the service account's JSON off this computer with the keys once it is stored.
-14. **Done when** the first bundle shows under **Test and release > Testing > Internal testing** as available to internal testers, and each TV, on its tester account, shows the launcher's Play Store page with the version of step 5 (**Update** or **Open**). From then on a merged PR labelled `release` publishes the next version.
+    `gh secret list --env release` must now show three names, and `gh secret list` none of them.
+14. **Done when** the first bundle shows under **Test and release > Testing > Internal testing** as available to internal testers, and each TV, on its tester account, shows the launcher's Play Store page with the version of the first bundle (**Update** or **Open**). From then on a merged PR labelled `release` publishes the next version. If a release fails, the [README of the shared workflow](https://github.com/mhc-works/android-release#when-a-release-fails) names the next step.

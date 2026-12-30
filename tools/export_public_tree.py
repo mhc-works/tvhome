@@ -14,7 +14,7 @@ The checksum is sha256 over the sorted paths, the exec bit and the bytes of ever
 launcher/check.sh runs in a scratch copy of the export, so its build outputs (launcher/app/build, .gradle,
 __pycache__) never reach the folder. Several Python tests ask git what is tracked, so the copy gets a throwaway
 `git init` and commit (only there; there is no origin/main, so check.sh always builds). The release build is
-signed with the TVHOME_* variables of docs/release-signing.md if they are set in the environment (keystore paths
+signed with the four settings of docs/release-signing.md if they are set in the environment (keystore paths
 absolute: the build runs in the copy), else with a throwaway key; launcher/local.properties is ignored by git,
 so it is never in the copy.
 

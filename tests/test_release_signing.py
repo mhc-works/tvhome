@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Gradle on a small test project when a signing bug slips past them.
 GRADLE = (ROOT / "launcher" / "app" / "build.gradle").read_text()
 NAMES = ["TVHOME_APP_SIGNING_KEYSTORE_PATH", "TVHOME_APP_SIGNING_KEYSTORE_PASSWORD",
-         "TVHOME_UPLOAD_KEYSTORE_PATH", "TVHOME_UPLOAD_KEYSTORE_PASSWORD"]
+         "ANDROID_KEYSTORE_FILE", "ANDROID_KEYSTORE_PASSWORD"]
 
 
 BOTH = {NAMES[0], NAMES[2]}
@@ -33,7 +33,7 @@ class ReleaseSigningTest(unittest.TestCase):
     def test_gradle_holds_no_hard_coded_release_version(self):
         self.assertNotRegex(GRADLE, r"\bversionCode\s*\(?\s*\d")
         self.assertNotRegex(GRADLE, r"\bversionName\s*\(?\s*['\"]")
-        for name in ("tvhomeVersionName", "tvhomeVersionCode", "release.py"):
+        for name in ("releaseVersionName", "releaseVersionCode", "release.py"):
             self.assertIn(name, GRADLE)
 
     def test_the_release_is_not_debug_signed(self):
@@ -58,7 +58,7 @@ class ReleaseSigningTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "throwaway-key.sh").write_text((ROOT / "launcher" / "throwaway-key.sh").read_text())
             (Path(d) / "local.properties").write_text(props)
-            e = {k: v for k, v in os.environ.items() if not k.startswith("TVHOME_")}
+            e = {k: v for k, v in os.environ.items() if k not in NAMES}
             e.update(env)
             probe = "; ".join(f'case "${n}" in *throwaway.jks) echo {n};; esac' for n in (NAMES[0], NAMES[2]))
             out = subprocess.run(["bash", "-c", f". {d}/throwaway-key.sh >/dev/null; {probe}; true"],
@@ -70,8 +70,8 @@ class ReleaseSigningTest(unittest.TestCase):
         self.assertEqual(self.throwaway(), BOTH)
 
     def test_the_throwaway_key_steps_aside_per_pair(self):
-        self.assertEqual(self.throwaway(props="TVHOME_UPLOAD_KEYSTORE_PATH=/a/upload.jks\n"
-                                      "TVHOME_UPLOAD_KEYSTORE_PASSWORD=x\n"),
+        self.assertEqual(self.throwaway(props="ANDROID_KEYSTORE_FILE=/a/upload.jks\n"
+                                      "ANDROID_KEYSTORE_PASSWORD=x\n"),
                          {NAMES[0]})
         self.assertEqual(self.throwaway(TVHOME_APP_SIGNING_KEYSTORE_PATH="/a/app-signing.jks",
                                         TVHOME_APP_SIGNING_KEYSTORE_PASSWORD="x"), {NAMES[2]})
@@ -81,7 +81,7 @@ class ReleaseSigningTest(unittest.TestCase):
     def test_an_empty_value_does_not_count_as_configured(self):
         empty = "".join(f"{n}=\n" for n in NAMES)
         self.assertEqual(self.throwaway(props=empty), BOTH)
-        self.assertEqual(self.throwaway(props=empty, TVHOME_UPLOAD_KEYSTORE_PATH=""), BOTH)
+        self.assertEqual(self.throwaway(props=empty, ANDROID_KEYSTORE_FILE=""), BOTH)
 
     def test_the_script_reads_properties_like_gradle(self):
         for form in ("{n}=x", "{n}: x", "{n} x", "  {n} = x", "\t{n}:x"):
@@ -118,7 +118,7 @@ class ReleaseSigningTest(unittest.TestCase):
         self.assertIn("throw new GradleException('Write the bundle task out in full", check)
 
     def test_a_half_configured_pair_is_replaced_whole(self):
-        self.assertEqual(self.throwaway(props="TVHOME_UPLOAD_KEYSTORE_PATH=/a/upload.jks\n"), BOTH)
+        self.assertEqual(self.throwaway(props="ANDROID_KEYSTORE_FILE=/a/upload.jks\n"), BOTH)
 
     def test_the_template_holds_exactly_the_four_names_and_no_value(self):
         lines = (ROOT / "launcher" / "local.properties.example").read_text().splitlines()
