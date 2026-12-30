@@ -1,5 +1,5 @@
 # Source this, do not run it. For each signing key pair (app signing, upload) that is not configured it makes a throwaway
-# key under app/build and exports that pair's two TVHOME_* settings for this shell only, so the gate and CI can build a
+# key under app/build and exports that pair's two settings for this shell only, so the gate and CI can build a
 # release APK and bundle on a machine without the real keys. One throwaway keystore holds both aliases. Such a build only
 # measures size: the key is random and lost on exit, and build-and-install.sh never sources this.
 # Usage: . launcher/throwaway-key.sh   (a pair set non-empty in the environment or launcher/local.properties is left alone)
@@ -8,7 +8,7 @@ _props="$(dirname "${BASH_SOURCE[0]}")/local.properties"
 _set() { [ -n "${!1:-}" ] || grep -qsE "^[[:space:]]*$1([[:space:]]*[=:][[:space:]]*|[[:space:]]+)[^[:space:]=:]" "$_props"; }
 _app=1; _up=1
 if _set TVHOME_APP_SIGNING_KEYSTORE_PATH && _set TVHOME_APP_SIGNING_KEYSTORE_PASSWORD; then _app=0; fi
-if _set TVHOME_UPLOAD_KEYSTORE_PATH && _set TVHOME_UPLOAD_KEYSTORE_PASSWORD; then _up=0; fi
+if _set ANDROID_KEYSTORE_FILE && _set ANDROID_KEYSTORE_PASSWORD; then _up=0; fi
 if [ $_app = 1 ] || [ $_up = 1 ]; then
     _dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/app/build"
     mkdir -p "$_dir"
@@ -21,7 +21,7 @@ if [ $_app = 1 ] || [ $_up = 1 ]; then
             || { echo "throwaway key: keytool failed (is a JDK on PATH?)" >&2; return 1; }
     done
     if [ $_app = 1 ]; then export TVHOME_APP_SIGNING_KEYSTORE_PATH="$_jks" TVHOME_APP_SIGNING_KEYSTORE_PASSWORD="$_pw"; fi
-    if [ $_up = 1 ]; then export TVHOME_UPLOAD_KEYSTORE_PATH="$_jks" TVHOME_UPLOAD_KEYSTORE_PASSWORD="$_pw"; fi
+    if [ $_up = 1 ]; then export ANDROID_KEYSTORE_FILE="$_jks" ANDROID_KEYSTORE_PASSWORD="$_pw"; fi
     echo "launcher check: no release key configured for a pair, signed with a throwaway key (size gate only, not installable)"
 fi
 unset _props _app _up _dir _jks _pw _alias

@@ -34,11 +34,12 @@ class WorkflowTest(unittest.TestCase):
                     self.assertRegex(action, FULL_SHA)
 
     def test_every_pin_names_its_version_in_a_comment(self):
+        # Our own shared workflow has no version tags: its comment names the branch and the day.
         for workflow_file in WORKFLOW_FILES:
             for line in workflow_file.read_text().splitlines():
                 if USES_LINE.match(line):
                     with self.subTest(workflow=workflow_file.name, line=line.strip()):
-                        self.assertRegex(line, r"#\s*v\d")
+                        self.assertRegex(line, r"#\s*(v\d|main, \d{4}-\d\d-\d\d)")
 
     def test_emulator_job_runs_only_on_the_release_label(self):
         text = EMULATOR_WORKFLOW.read_text()

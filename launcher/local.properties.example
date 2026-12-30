@@ -8,6 +8,6 @@ TVHOME_APP_SIGNING_KEYSTORE_PATH=
 # The password keytool asked for when app-signing.jks was made.
 TVHOME_APP_SIGNING_KEYSTORE_PASSWORD=
 # Path of upload.jks, the upload key (signs the bundle for Play).
-TVHOME_UPLOAD_KEYSTORE_PATH=
+ANDROID_KEYSTORE_FILE=
 # The password keytool asked for when upload.jks was made.
-TVHOME_UPLOAD_KEYSTORE_PASSWORD=
+ANDROID_KEYSTORE_PASSWORD=
