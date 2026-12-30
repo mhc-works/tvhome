@@ -25,8 +25,9 @@ def bundleRequested = gradle.startParameter.taskNames.any { it.toLowerCase().con
 def releaseKey = bundleRequested ? keyFiles.upload : keyFiles.appSigning
 
 // The version is computed, never typed. The release workflow passes -PreleaseVersionName and -PreleaseVersionCode;
-// a local build (ADB) asks tools/release.py for a "-local" name with the newest release's code: it installs over that Play release, and
-// the next Play release still updates the TV (a local build with the next release's code blocked it, 2026-12-02).
+// a local build (ADB) asks tools/release.py for a "-local" name with the newest release's code: it installs over that
+// Play release, and the next Play release still updates the TV (a local build with the next release's code blocked it,
+// 2026-12-02).
 def releaseVersion = { ->
     def givenName = project.findProperty('releaseVersionName')
     def givenCode = project.findProperty('releaseVersionCode')

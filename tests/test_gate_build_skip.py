@@ -1,5 +1,5 @@
-"""launcher/check.sh builds the launcher only when something under launcher/ differs from origin/main or --force-build is given, and it
-drops a git hook's environment before anything runs.
+"""launcher/check.sh builds the launcher only when something under launcher/ differs from origin/main or --force-build
+is given, and it drops a git hook's environment before anything runs.
 
 The real check.sh runs in a temp repository with a fake gradlew that records its call and writes a small APK.
 

@@ -103,7 +103,12 @@ Do this once, by hand, in the order below; after it a release needs no hand (`do
    base64 -w0 <folder>/upload.jks | gh secret set TVHOME_UPLOAD_KEYSTORE_BASE64 --env release
    gh secret set TVHOME_UPLOAD_KEYSTORE_PASSWORD --env release        # prompts; type the password there
    ```
-   On macOS use `base64 -i <folder>/upload.jks | tr -d '\n'` instead of `base64 -w0`. Never store the app signing key here, and never store a key as a secret of the repository: a workflow on any branch could read it. Merge a PR with the label `release`. Without the service account of step 12 the workflow tags the version and keeps the signed bundle in its run; download it from that run: `gh run download <run ID> -n signed-release-bundle`.
+   On macOS use `base64 -i <folder>/upload.jks | tr -d '\n'` instead of `base64 -w0`. Never store the app signing key here. Never store a key as a secret of the repository: a workflow on any branch could read it.
+
+   Then merge a PR with the label `release`. The service account of step 12 is still missing, so the workflow tags the version and keeps the signed bundle in its run. Download the bundle from that run:
+   ```bash
+   gh run download <run ID> -n signed-release-bundle
+   ```
 6. **Fill in the store listing minimum.** **Grow users > Store presence > Main store listing** (German console: **Nutzer gewinnen > Store-Präsenz > Haupt-Store-Eintrag**). Everything it asks for is ready in [`docs/play-store/`](play-store/README.md): the German short and full description, the app icon (512 x 512 px), the feature graphic (1024 x 500 px), the phone screenshots, and in the **Android TV** section the TV banner (1280 x 720 px) and the TV screenshots (1920 x 1080 px); the page says which file goes in which field. New screenshots: blur Wi-Fi names, people's names and cities. The internal test track needs only this minimum; the production listing is out of scope.
 7. **Upload the first bundle to the internal track.** **Test and release > Testing > Internal testing > Create new release**. Upload `app-release.aab`. Release name: the version name. Release notes: one line, in German, for example `Erste Version über Play.` **Next**, then **Save and publish** (the button may read "Start rollout to Internal testing").
 8. **Answer the content rating questionnaire.** **Monitor and improve > Policy and programs > App content**, **Content ratings**, **Start questionnaire**. Category: utility, productivity or other tool. Answer no to violence, sexual content, language, drugs, gambling and user-generated content. Save, then **Submit**.
@@ -124,5 +129,5 @@ Do this once, by hand, in the order below; after it a release needs no hand (`do
     ```bash
     gh secret set PLAY_SERVICE_ACCOUNT_JSON --env release < <folder>/play-service-account.json
     ```
-    `gh secret list --env release` must now show three names, and `gh secret list` none of them.
+    `gh secret list --env release` must now show the three names in `.github/workflows/release.yml`. If the repository itself still holds secrets with these names, wait for the first release that succeeds, then delete each one with `gh secret delete <name>`. GitHub takes a secret of the repository if the environment lacks it, so only the next release proves the environment.
 14. **Done when** the first bundle shows under **Test and release > Testing > Internal testing** as available to internal testers, and each TV, on its tester account, shows the launcher's Play Store page with the version of the first bundle (**Update** or **Open**). From then on a merged PR labelled `release` publishes the next version. If a release fails, the [README of the shared workflow](https://github.com/mhc-works/android-release#when-a-release-fails) names the next step.
