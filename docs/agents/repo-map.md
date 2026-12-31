@@ -17,6 +17,7 @@ Paths move: when this table and the tree disagree, the tree is right, and the ta
 | `.github/workflows/ci.yml` | Python tests, launcher build, APK size gate. |
 | `.github/workflows/emulator-smoke.yml`, `.github/scripts/emulator-smoke.sh` | On a PR labelled `release`: boots an Android TV emulator, presses the D-pad from every edge, fails on a crash or ANR of the launcher. |
 | `.github/workflows/needs-tv.yml` | On every same-repo PR: adds the `needs-tv` label when `tools/release.py needs-tv` finds device code in the changed paths, removes it otherwise. |
+| `.github/workflows/review-fix-push.yml` | On every PR: fails while it changes source code and `/review-fix-push` has not reviewed its newest commit. |
 | `.github/workflows/release.yml` | A merged PR labelled `release`: calls the shared workflow of `mhc-works/android-release`, which runs `launcher/check.sh --force-build`, sets the version, signs the bundle, tags and uploads to Play's internal track. |
 | `.githooks/pre-push` | Runs `launcher/check.sh`. |
 | `README.md`, `LICENSE`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `PRIVACY.md` | For people. `PRIVACY.md` is the privacy policy and the Data safety draft; a test checks it names every host in the code. |
