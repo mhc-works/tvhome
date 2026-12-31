@@ -55,7 +55,7 @@ Read `docs/TROUBLESHOOTING.md` first, and follow `.claude/skills/tv-deploy/SKILL
 
 Every change reaches `main` through a pull request, one branch per ticket from `origin/main`. Never push to `main`. Enable the pre-push gate once per clone: `git config core.hooksPath .githooks`. The PR body follows the `pr` skill; issues and labels are in `docs/agents/`.
 
-Before pushing to a branch that already has a PR, run `gh pr view <number> --json state`: a merged PR takes no more commits (open a new branch from `origin/main`). Run `/code-review` on the PR before asking the owner to merge, and close an issue only once its PR is merged. The owner merges unless they say otherwise.
+Before pushing to a branch that already has a PR, run `gh pr view <number> --json state`: a merged PR takes no more commits (open a new branch from `origin/main`). A PR that changes source code needs `/review-fix-push` (it contains `/code-review`) on its newest commit before you ask the owner to merge; the check `review-fix-push` enforces it. Close an issue only once its PR is merged. The owner merges unless they say otherwise.
 
 ## Agent skills
 

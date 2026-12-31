@@ -1,0 +1,17 @@
+name: review-fix-push
+
+# A comment does not start the check. After the comment, re-run its last run on the commit. No label for this: a label
+# event also starts other workflows of the repository, and a job that they skip counts as passed.
+on: pull_request
+
+permissions:
+  contents: read # the changed files
+  pull-requests: read # the comments
+
+jobs:
+  review-fix-push:
+    name: review-fix-push
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: mhc-works/android-release/review-fix-push@ac1451981d939507d2d14e65d406520eaae7dbef # main, 2026-12-31
