@@ -14,6 +14,7 @@ Paths move: when this table and the tree disagree, the tree is right, and the ta
 | `docs/` | `release-signing.md` (the upload key and the app signing key; `play-store/` holds the store listing its Play checklist fills in: German texts, icon, feature graphic, banner, screenshots), `TROUBLESHOOTING.md`, `REMOTE.md`, `modules.md` and `specs/` (module cards), `switches.md`, `settings-layout-spec.md`, feature notes (`sky.md`, `app-library.md`, `watch-next.md`), `adr/`, `workflows/`, `agents/`. |
 | `GLOSSARY.md`, `CODING_STANDARDS.md` | The project's words, to use in names; the judgement calls a reviewer applies to a launcher change (`code-review` skill). |
 | `.claude/skills/tv-deploy/` | Build, install and verify on a TV. |
+| `.github/CODEOWNERS` | Names the owner whose approval a ruleset on `main` can require for every PR. |
 | `.github/workflows/ci.yml` | Python tests, launcher build, APK size gate. |
 | `.github/workflows/emulator-smoke.yml`, `.github/scripts/emulator-smoke.sh` | On a PR labelled `release`: boots an Android TV emulator, presses the D-pad from every edge, fails on a crash or ANR of the launcher. |
 | `.github/workflows/needs-tv.yml` | On every same-repo PR: adds the `needs-tv` label when `tools/release.py needs-tv` finds device code in the changed paths, removes it otherwise. |
